@@ -1435,7 +1435,7 @@ const brandedAdsData = [
         titleEn: "PUBG Mobile",
         url: "https://www.instagram.com/reel/DGQxEcnI1Fa/",
         platform: "instagram",
-        thumb: "images and videos/thumb_pubg_ig.png",
+        thumb: "images and videos/thumb_pubg_ig.jpg",
         desc: "حملة PUBG Mobile الحماسية",
         descAr: "حملة PUBG Mobile الحماسية",
         descEn: "Action-Packed PUBG Mobile Launch"
@@ -1450,7 +1450,7 @@ const brandedAdsData = [
         titleEn: "Samsung × Insomnia",
         url: "https://www.tiktok.com/@hossam_elemam/video/7629027788883758357",
         platform: "tiktok",
-        thumb: "images and videos/thumb_samsung_tiktok.png",
+        thumb: "images and videos/thumb_samsung_tiktok.jpg",
         desc: "تعاون Samsung Galaxy × Insomnia Egypt",
         descAr: "تعاون Samsung Galaxy × Insomnia Egypt",
         descEn: "Samsung Galaxy × Insomnia Egypt Collaboration"
@@ -1837,7 +1837,7 @@ const creatorsData = [
         subtitleEn: "Prestigious National & Luxury Campaigns",
         icon: "🇦🇪",
         avatar: "images and videos/uae-project.jpg",
-        fallbackAvatar: "images and videos/bento-art-uae.png",
+        fallbackAvatar: "images and videos/bento-art-uae.jpg",
         socials: [
             { type: "instagram", label: "إنستجرام", url: "https://www.instagram.com/uaeproject/" },
             { type: "tiktok", label: "تيك توك", url: "https://www.tiktok.com/@uaeproject" }
@@ -1867,7 +1867,7 @@ const creatorsData = [
         subtitleEn: "2D & 3D Explainer Infographics & Commercial Motion",
         icon: "🎨",
         avatar: "images and videos/after-effects-logo.png",
-        fallbackAvatar: "images and videos/bento-art-films.png",
+        fallbackAvatar: "images and videos/bento-art-films.jpg",
         socials: [],
         philosophy: "تحريك رسومي وفيزيائي انسيابي عالي الدقة (Smooth Easing & Curves)، تجسيد الأفكار المجردة في عناصر ثلاثية الأبعاد بصرية تبرز احترافية العلامة التجارية وترسخ رسالتها التسويقية.",
         philosophyAr: "تحريك رسومي وفيزيائي انسيابي عالي الدقة (Smooth Easing & Curves)، تجسيد الأفكار المجردة في عناصر ثلاثية الأبعاد بصرية تبرز احترافية العلامة التجارية وترسخ رسالتها التسويقية.",
@@ -2095,7 +2095,7 @@ function renderCreatorsSection() {
                 <div class="creator-block-header">
                     <div class="creator-block-meta">
                         <div class="creator-block-icon">
-                            <img class="creator-avatar-img" src="${creator.avatar}" alt="${creatorName}" onerror="this.onerror=null;this.src='${creator.fallbackAvatar || 'images and videos/profile.png'}'">
+                            <img class="creator-avatar-img" src="${creator.avatar}" alt="${creatorName}" onerror="this.onerror=null;this.src='${creator.fallbackAvatar || 'images and videos/profile.jpg'}'">
                         </div>
                         <div class="creator-block-title-wrap">
                             <h3>${creatorName}</h3>
@@ -2208,7 +2208,7 @@ function renderCreatorsModalSection() {
             const creatorName = isEn && c.nameEn ? c.nameEn : (c.nameAr || c.name);
             return `
             <button class="creator-anchor-pill ${i === 0 ? 'active' : ''}" data-target="modal-creator-${c.id}" type="button" title="${creatorName}">
-                <img class="pill-avatar-img" src="${c.avatar}" alt="${creatorName}" onerror="this.onerror=null;this.src='${c.fallbackAvatar || 'images and videos/profile.png'}'">
+                <img class="pill-avatar-img" src="${c.avatar}" alt="${creatorName}" onerror="this.onerror=null;this.src='${c.fallbackAvatar || 'images and videos/profile.jpg'}'">
                 <span>${creatorName.split(' ')[0]}</span>
             </button>
         `;
@@ -2352,7 +2352,7 @@ function renderCreatorsModalSection() {
                 <div class="creator-block-header">
                     <div class="creator-block-meta">
                         <div class="creator-block-icon">
-                            <img class="creator-avatar-img" src="${creator.avatar}" alt="${creatorName}" onerror="this.onerror=null;this.src='${creator.fallbackAvatar || 'images and videos/profile.png'}'">
+                            <img class="creator-avatar-img" src="${creator.avatar}" alt="${creatorName}" onerror="this.onerror=null;this.src='${creator.fallbackAvatar || 'images and videos/profile.jpg'}'">
                         </div>
                         <div class="creator-block-title-wrap">
                             <h3>${creatorName}</h3>
@@ -2431,7 +2431,7 @@ function renderBrandedAdsGrid() {
                 </div>
 
                 <div class="branded-ad-preview-wrap">
-                    <img src="${item.thumb}" alt="${cardTitle}" class="branded-ad-thumb-img" onerror="this.onerror=null;this.src='images and videos/bento-art-brands.png'" loading="lazy">
+                    <img src="${item.thumb}" alt="${cardTitle}" class="branded-ad-thumb-img" onerror="this.onerror=null;this.src='images and videos/bento-art-brands.jpg'" loading="lazy">
                     <div class="uae-play-overlay">
                         <div class="uae-play-btn" title="${playTip}">
                             <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
@@ -3878,7 +3878,7 @@ function initTikTokScrollMode() {
             creatorEn: 'egygab Documentary',
             creatorNameAr: 'وثائقي egygab',
             creatorNameEn: 'egygab Doc',
-            avatar: 'images and videos/bento-art-films.png',
+            avatar: 'images and videos/bento-art-films.jpg',
             thumb: 'https://img.youtube.com/vi/wfk7GyrL080/hqdefault.jpg',
             hasImage: true,
             badgeIcon: '🏛️',
@@ -3901,7 +3901,7 @@ function initTikTokScrollMode() {
                     creatorEn: 'Media & Post-Production',
                     creatorNameAr: 'ميديا وبوست برودكشن',
                     creatorNameEn: 'Media & Post-Production',
-                    avatar: 'images and videos/bento-art-media.png', // media-production.jpg doesn't exist in the repo
+                    avatar: 'images and videos/bento-art-media.jpg', // media-production.jpg doesn't exist in the repo
                     thumb: `https://img.youtube.com/vi/${v.id}/hqdefault.jpg`,
                     hasImage: true,
                     badgeIcon: '🎬',
@@ -4065,7 +4065,7 @@ function initTikTokScrollMode() {
             const title = isEn && video.titleEn ? video.titleEn : (video.titleAr || video.title);
             const creator = isEn && video.creatorEn ? video.creatorEn : (video.creatorAr || video.creator);
             const catName = isEn && video.catNameEn ? video.catNameEn : (video.catNameAr || video.catName);
-            const thumbUrl = video.thumb || (video.platform === 'youtube' ? `https://img.youtube.com/vi/${video.id}/hqdefault.jpg` : (video.avatar || 'images and videos/bento-art-films.png'));
+            const thumbUrl = video.thumb || (video.platform === 'youtube' ? `https://img.youtube.com/vi/${video.id}/hqdefault.jpg` : (video.avatar || 'images and videos/bento-art-films.jpg'));
 
             const railAvatar = (video.hasImage && video.avatar) ?
                 `<img src="${video.avatar}" class="tiktok-rail-avatar" alt="${creator}">` :

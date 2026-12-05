@@ -3304,37 +3304,37 @@ html[lang="en"] .bento-card {
     opacity: 0.85;
 }
 .bento-bg-creators {
-    background-image: url('images and videos/bento-art-creators.png');
+    background-image: url('images and videos/bento-art-creators.jpg');
     background-size: cover;
     background-position: center 20%;
     opacity: 0.82;
 }
 .bento-bg-doctors {
-    background-image: url('images and videos/bento-art-doctors.png');
+    background-image: url('images and videos/bento-art-doctors.jpg');
     background-size: cover;
     background-position: center;
     opacity: 0.78;
 }
 .bento-bg-uae {
-    background-image: url('images and videos/bento-art-uae.png');
+    background-image: url('images and videos/bento-art-uae.jpg');
     background-size: cover;
     background-position: center;
     opacity: 0.78;
 }
 .bento-bg-brands {
-    background-image: url('images and videos/bento-art-brands.png');
+    background-image: url('images and videos/bento-art-brands.jpg');
     background-size: cover;
     background-position: center;
     opacity: 0.78;
 }
 .bento-bg-films {
-    background-image: url('images and videos/bento-art-films.png');
+    background-image: url('images and videos/bento-art-films.jpg');
     background-size: cover;
     background-position: center;
     opacity: 0.78;
 }
 .bento-bg-media {
-    background-image: url('images and videos/bento-art-media.png');
+    background-image: url('images and videos/bento-art-media.jpg');
     background-size: cover;
     background-position: center top;
     opacity: 0.82;
@@ -3365,7 +3365,7 @@ html[lang="en"] .bento-card {
     transition: transform 0.6s ease, filter 0.6s ease, opacity 0.4s ease;
 }
 .bento-bg-creators-blur {
-    background-image: url('images and videos/bento-art-creators.png');
+    background-image: url('images and videos/bento-art-creators.jpg');
 }
 .bento-card-featured:hover .bento-card-bg-blur {
     transform: scale(1.24);
@@ -3382,7 +3382,7 @@ html[lang="en"] .bento-card {
     z-index: 3 !important;
 }
 .bento-bg-creators {
-    background-image: url('images and videos/bento-art-creators.png');
+    background-image: url('images and videos/bento-art-creators.jpg');
     background-size: cover;
     background-position: center 25%;
     opacity: 0.96 !important;
