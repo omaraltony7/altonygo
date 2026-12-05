@@ -10847,3 +10847,95 @@ html[dir="rtl"] .role-badge-name { text-align: right; }
 /* "Tap to play" only when autoplay is off and the video hasn't started */
 .tiktok-tap-hint { display: none; }
 .tiktok-scroll-overlay.autoplay-off .tiktok-slide:not(.has-player) .tiktok-tap-hint { display: inline-block; }
+
+/* =====================================================================
+   v3.3.0 — Category pages: size content to the modal, not the screen
+   (width: min(1040px, 94vw) made blocks wider than the padded modal at
+   in-between widths, so in RTL they spilled past the left edge and were cut)
+   ===================================================================== */
+.category-modal-dialog .uae-hero-box,
+.category-modal-dialog .creators-modal-hero,
+.category-modal-dialog .doctor-stacked-block,
+.category-modal-dialog .creator-stacked-block,
+.category-modal-dialog .doctors-stacked-container,
+.category-modal-dialog .creators-stacked-container,
+.category-modal-dialog:not(.is-fullscreen) .uae-hero-box,
+.category-modal-dialog:not(.is-fullscreen) .creators-modal-hero,
+.category-modal-dialog:not(.is-fullscreen) .doctor-stacked-block,
+.category-modal-dialog:not(.is-fullscreen) .creator-stacked-block,
+.category-modal-dialog:not(.is-fullscreen) .doctors-stacked-container,
+.category-modal-dialog:not(.is-fullscreen) .creators-stacked-container {
+    width: 100% !important;
+    max-width: 1040px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+}
+#modalScrollBody { overflow-x: hidden; }
+.category-modal-dialog .uae-triplets-grid { justify-content: center !important; }
+
+/* ---------- v3.3.0: video cards autoplay (muted previews) ---------- */
+.uae-video-card,
+.doctor-video-card {
+    position: relative;
+    overflow: hidden;
+}
+.card-preview-iframe {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 100%;
+    width: auto;
+    aspect-ratio: 16 / 9;   /* 16:9 videos cover the card; vertical shorts fill it exactly */
+    transform: translateX(-50%);
+    border: 0;
+    pointer-events: none;   /* a tap still opens the cinema player with sound */
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    z-index: 1;
+    background: #000;
+}
+.uae-video-card.preview-ready .card-preview-iframe,
+.doctor-video-card.preview-ready .card-preview-iframe { opacity: 1; }
+/* keep titles / buttons above the moving video; soften the big play button */
+.uae-video-card > :not(iframe):not(img),
+.doctor-video-card > :not(iframe):not(img) { z-index: 2; }
+.preview-ready .uae-play-btn,
+.preview-ready .doctor-play-btn {
+    opacity: 0;
+    transform: scale(0.85);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.uae-video-card.preview-ready:hover .uae-play-btn,
+.doctor-video-card.preview-ready:hover .doctor-play-btn { opacity: 1; transform: scale(1); }
+.uae-video-card.preview-ready::after,
+.doctor-video-card.preview-ready::after {
+    content: "🔇";
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 3;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    pointer-events: none;
+}
+
+/* switch inside the category page top bar */
+.modal-top-bar .modal-autoplay-btn {
+    height: 34px;
+    margin: 0 0.35rem;
+}
+@media (max-width: 600px) {
+    .modal-top-bar .modal-autoplay-btn { padding: 0 0.45rem; height: 30px; margin: 0 0.15rem; }
+    .modal-top-bar .modal-autoplay-btn .ap-label { display: none; }
+}
+@media (max-width: 600px) {
+    /* room for the autoplay switch: the expand button adds little on a phone */
+    .modal-top-bar #categoryModalExpand { display: none !important; }
+}

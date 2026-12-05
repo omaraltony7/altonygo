@@ -670,6 +670,18 @@ const PERF = (() => {
     return { low, touch, reducedMotion };
 })();
 
+/* Shared autoplay preference (scroll mode + video cards on normal pages).
+   Remembered per visitor; every switch on the site stays in sync. */
+const AutoplayPref = {
+    get() {
+        try { return localStorage.getItem('altony-autoplay') !== 'off'; } catch (e) { return true; }
+    },
+    set(on) {
+        try { localStorage.setItem('altony-autoplay', on ? 'on' : 'off'); } catch (e) {}
+        window.dispatchEvent(new CustomEvent('altony-autoplay-change', { detail: on }));
+    }
+};
+
 /* True while a fullscreen layer (scroll mode / category modal) covers the page,
    so background animations can pause instead of burning CPU/GPU underneath. */
 function isPageCovered() {
@@ -3682,8 +3694,7 @@ function initTikTokScrollMode() {
 
     // v3.2: Autoplay switch (remembered per visitor)
     const autoplayBtn = document.getElementById('tiktokAutoplayBtn');
-    let autoplayOn = true;
-    try { autoplayOn = localStorage.getItem('altony-autoplay') !== 'off'; } catch (e) {}
+    let autoplayOn = AutoplayPref.get();
 
     function renderAutoplayBtn() {
         overlay.classList.toggle('autoplay-off', !autoplayOn);
@@ -4515,16 +4526,18 @@ function initTikTokScrollMode() {
     if (autoplayBtn) {
         autoplayBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            autoplayOn = !autoplayOn;
-            try { localStorage.setItem('altony-autoplay', autoplayOn ? 'on' : 'off'); } catch (err) {}
-            renderAutoplayBtn();
-            if (autoplayOn && activeSlideEl && !activeSlideEl.classList.contains('has-player')) {
-                clearTimeout(loadTimer);
-                if (activeSlideEl.dataset.preloaded) promotePreloaded(activeSlideEl, true);
-                else loadPlayer(activeSlideEl);
-            }
+            AutoplayPref.set(!autoplayOn); // the change event below updates state
         });
     }
+    window.addEventListener('altony-autoplay-change', (e) => {
+        autoplayOn = !!e.detail;
+        renderAutoplayBtn();
+        if (isOpen && autoplayOn && activeSlideEl && !activeSlideEl.classList.contains('has-player')) {
+            clearTimeout(loadTimer);
+            if (activeSlideEl.dataset.preloaded) promotePreloaded(activeSlideEl, true);
+            else loadPlayer(activeSlideEl);
+        }
+    });
 
     // Leaving the tab / locking the phone: stop the sound
     document.addEventListener('visibilitychange', () => {
@@ -4583,3 +4596,134 @@ function initTikTokScrollMode() {
     window.closeTikTokScrollMode = closeScrollMode;
 }
 
+
+/* ========================================================
+   v3.3 AUTOPLAY VIDEO CARDS ON NORMAL PAGES
+   - YouTube video cards play by themselves (muted) as soon as
+     they are on screen; tapping a card still opens the cinema
+     player with sound.
+   - Only a few play at once (2 on phones, 3 on desktop), and a
+     card's player is removed as soon as it leaves the screen.
+   - Paused while scroll mode or the cinema player is open,
+     when the tab is hidden, or when autoplay is switched off.
+   ======================================================== */
+function initCardAutoplay() {
+    if (!('IntersectionObserver' in window)) return;
+    const CARD_SELECTOR = '.uae-video-card[data-vid], .doctor-video-card[data-vid]';
+    const MAX_LIVE = PERF.low ? 2 : 3;
+    const visible = new Set();
+    const live = new Map(); // card -> iframe
+    let enabled = AutoplayPref.get();
+    let syncTimer = null;
+
+    const io = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+            if (e.isIntersecting && e.intersectionRatio >= 0.55) visible.add(e.target);
+            else visible.delete(e.target);
+        });
+        scheduleSync();
+    }, { threshold: [0, 0.55, 0.9] });
+
+    function scheduleSync() {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(sync, 250); // ignore cards you only scroll past
+    }
+
+    function cinemaOpen() {
+        const m = document.getElementById('uaeCinemaModal');
+        return !!(m && m.classList.contains('active'));
+    }
+
+    function sync() {
+        const blocked = !enabled || document.hidden || cinemaOpen() ||
+            document.body.classList.contains('v3-overlay-open');
+        let want = [];
+        if (!blocked) {
+            want = [...visible]
+                .filter(c => c.isConnected && /^[\w-]{11}$/.test(c.getAttribute('data-vid') || ''))
+                .map(c => ({ c, r: c.getBoundingClientRect() }))
+                .sort((a, b) => (a.r.top - b.r.top) || (b.r.left - a.r.left))
+                .slice(0, MAX_LIVE)
+                .map(x => x.c);
+        }
+        live.forEach((_, card) => { if (!want.includes(card)) stop(card); });
+        want.forEach(start);
+    }
+
+    function start(card) {
+        if (live.has(card)) return;
+        const vid = card.getAttribute('data-vid');
+        const iframe = document.createElement('iframe');
+        iframe.className = 'card-preview-iframe';
+        iframe.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&mute=1&controls=0&loop=1&playlist=${vid}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0`;
+        iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+        iframe.setAttribute('tabindex', '-1');
+        iframe.setAttribute('aria-hidden', 'true');
+        iframe.setAttribute('frameborder', '0');
+        // Fade in only after YouTube has had time to start (hides its loading UI)
+        iframe.addEventListener('load', () => {
+            setTimeout(() => { if (live.get(card) === iframe) card.classList.add('preview-ready'); }, 900);
+        });
+        card.appendChild(iframe);
+        card.classList.add('is-previewing');
+        live.set(card, iframe);
+    }
+
+    function stop(card) {
+        const iframe = live.get(card);
+        if (iframe) {
+            iframe.src = 'about:blank';
+            iframe.remove();
+        }
+        live.delete(card);
+        card.classList.remove('is-previewing', 'preview-ready');
+    }
+
+    function observeAll(root) {
+        (root || document).querySelectorAll(CARD_SELECTOR).forEach(card => {
+            if (card.dataset.apObserved) return;
+            card.dataset.apObserved = '1';
+            io.observe(card);
+        });
+    }
+
+    // Cards are re-rendered on language switch / modal open — pick new ones up
+    new MutationObserver((muts) => {
+        let found = false;
+        muts.forEach(m => m.addedNodes.forEach(n => {
+            if (n.nodeType === 1 && (n.matches?.(CARD_SELECTOR) || n.querySelector?.(CARD_SELECTOR))) found = true;
+        }));
+        // drop players whose cards were removed from the page
+        live.forEach((_, card) => { if (!card.isConnected) { live.delete(card); visible.delete(card); } });
+        if (found) observeAll();
+    }).observe(document.body, { childList: true, subtree: true });
+
+    // Re-check when the cinema player / scroll mode opens or closes
+    const cinema = document.getElementById('uaeCinemaModal');
+    if (cinema) new MutationObserver(scheduleSync).observe(cinema, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(scheduleSync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', scheduleSync);
+
+    window.addEventListener('altony-autoplay-change', (e) => {
+        enabled = !!e.detail;
+        renderButtons();
+        sync();
+    });
+
+    // "Autoplay" switch in the category page top bar
+    const buttons = [...document.querySelectorAll('.js-autoplay-toggle')];
+    function renderButtons() {
+        buttons.forEach(b => {
+            b.classList.toggle('is-off', !enabled);
+            b.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        });
+    }
+    buttons.forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        AutoplayPref.set(!enabled);
+    }));
+    renderButtons();
+
+    observeAll();
+}
+document.addEventListener('DOMContentLoaded', initCardAutoplay);
