@@ -674,10 +674,10 @@ const PERF = (() => {
    Remembered per visitor; every switch on the site stays in sync. */
 const AutoplayPref = {
     get() {
-        try { return localStorage.getItem('altony-autoplay') !== 'off'; } catch (e) { return true; }
+        try { return localStorage.getItem('altony-autoplay-v2') !== 'off'; } catch (e) { return true; }
     },
     set(on) {
-        try { localStorage.setItem('altony-autoplay', on ? 'on' : 'off'); } catch (e) {}
+        try { localStorage.setItem('altony-autoplay-v2', on ? 'on' : 'off'); } catch (e) {}
         window.dispatchEvent(new CustomEvent('altony-autoplay-change', { detail: on }));
     }
 };
@@ -4655,14 +4655,30 @@ function initCardAutoplay() {
         const vid = card.getAttribute('data-vid');
         const iframe = document.createElement('iframe');
         iframe.className = 'card-preview-iframe';
-        iframe.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&mute=1&controls=0&loop=1&playlist=${vid}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0`;
+        iframe.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&mute=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&controls=0&loop=1&playlist=${vid}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0`;
         iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
         iframe.setAttribute('tabindex', '-1');
         iframe.setAttribute('aria-hidden', 'true');
         iframe.setAttribute('frameborder', '0');
-        // Fade in only after YouTube has had time to start (hides its loading UI)
+        // Once loaded: subscribe to player state and *command* it to play muted.
+        // (YouTube sometimes ignores autoplay=1 on players added after page load;
+        // an explicit mute + playVideo works in those cases.) Retry a few times
+        // until the player reports it is actually playing.
         iframe.addEventListener('load', () => {
-            setTimeout(() => { if (live.get(card) === iframe) card.classList.add('preview-ready'); }, 900);
+            const send = (func) => {
+                try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: '' }), '*'); } catch (e) {}
+            };
+            let tries = 0;
+            const kick = () => {
+                if (live.get(card) !== iframe || card.dataset.ytState === '1') return;
+                try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'card', channel: 'widget' }), '*'); } catch (e) {}
+                send('mute');
+                send('playVideo');
+                if (++tries < 10) setTimeout(kick, 700);
+            };
+            kick();
+            // The thumbnail stays on top until YouTube reports "playing", so a
+            // blocked or slow player never shows a black or paused frame.
         });
         card.appendChild(iframe);
         card.classList.add('is-previewing');
@@ -4677,7 +4693,40 @@ function initCardAutoplay() {
         }
         live.delete(card);
         card.classList.remove('is-previewing', 'preview-ready');
+        delete card.dataset.ytState;
+        delete card.dataset.ytResume;
     }
+
+    // Player state reports from the preview iframes (1 = playing)
+    window.addEventListener('message', (e) => {
+        if (typeof e.data !== 'string' || e.data.indexOf('infoDelivery') === -1) return;
+        let host = '';
+        try { host = new URL(e.origin).hostname; } catch (err) { return; }
+        if (!/(^|\.)youtube(-nocookie)?\.com$/.test(host)) return;
+        let data;
+        try { data = JSON.parse(e.data); } catch (err) { return; }
+        if (!data.info || data.info.playerState === undefined) return;
+        live.forEach((iframe, card) => {
+            if (iframe.contentWindow !== e.source) return;
+            const st = String(data.info.playerState);
+            card.dataset.ytState = st;
+            if (st === '1') card.classList.add('preview-ready');
+            // Paused by the browser (e.g. after a brief visibility change): resume
+            if (st === '2' && !document.hidden) {
+                const n = parseInt(card.dataset.ytResume || '0', 10);
+                if (n < 3) {
+                    card.dataset.ytResume = String(n + 1);
+                    setTimeout(() => {
+                        if (live.get(card) !== iframe) return;
+                        try {
+                            iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: '' }), '*');
+                            iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: '' }), '*');
+                        } catch (err) {}
+                    }, 800);
+                }
+            }
+        });
+    });
 
     function observeAll(root) {
         (root || document).querySelectorAll(CARD_SELECTOR).forEach(card => {
