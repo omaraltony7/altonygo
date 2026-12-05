@@ -1136,6 +1136,11 @@ function initNavigation() {
         sections.forEach(sec => {
             if (sec.id === `${targetPage}-section`) {
                 sec.classList.add('active');
+                // Players in a page load only when that page is opened
+                sec.querySelectorAll('iframe[data-src]').forEach(f => {
+                    f.src = f.getAttribute('data-src');
+                    f.removeAttribute('data-src');
+                });
             } else {
                 sec.classList.remove('active');
             }
@@ -4652,6 +4657,10 @@ function initCardAutoplay() {
     function distance(card) {
         const r = card.getBoundingClientRect();
         if (!r.width || !r.height) return Infinity; // hidden section
+        // The category page is only faded out (not display:none) when closed —
+        // never play its cards in the background.
+        if (scrollBody && scrollBody.contains(card) && !document.body.classList.contains('v3-modal-open')) return Infinity;
+        if (card.closest('.page-section:not(.active)')) return Infinity;
         let top = 0, bottom = window.innerHeight;
         if (scrollBody && scrollBody.contains(card)) {
             const s = scrollBody.getBoundingClientRect();
@@ -4667,8 +4676,25 @@ function initCardAutoplay() {
         try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: '' }), '*'); } catch (e) {}
     }
 
+    // Players are started one at a time (not 6 at once) so the page's own
+    // images and the first video get the bandwidth first.
+    const startQueue = [];
+    let queueTimer = null;
+    function enqueue(card) {
+        if (!startQueue.includes(card)) startQueue.push(card);
+        if (!queueTimer) queueTimer = setTimeout(runQueue, 0);
+    }
+    function runQueue() {
+        const card = startQueue.shift();
+        if (card && wanted.has(card)) start(card);
+        queueTimer = startQueue.length ? setTimeout(runQueue, 450) : null;
+    }
+    let wanted = new Set();
+    let pageLoaded = document.readyState === 'complete';
+    if (!pageLoaded) window.addEventListener('load', () => { pageLoaded = true; scheduleSync(); });
+
     function sync() {
-        const blocked = !enabled || document.hidden || cinemaOpen() ||
+        const blocked = !pageLoaded || !enabled || document.hidden || cinemaOpen() ||
             document.body.classList.contains('v3-overlay-open');
         let want = [];
         if (!blocked) {
@@ -4680,9 +4706,11 @@ function initCardAutoplay() {
                 .slice(0, MAX_LIVE)
                 .map(x => x.c);
         }
-        live.forEach((_, card) => { if (!want.includes(card)) stop(card); });
+        wanted = new Set(want);
+        live.forEach((_, card) => { if (!wanted.has(card)) stop(card); });
+        for (let i = startQueue.length - 1; i >= 0; i--) if (!wanted.has(startQueue[i])) startQueue.splice(i, 1);
         want.forEach(card => {
-            if (!live.has(card)) { start(card); return; }
+            if (!live.has(card)) { enqueue(card); return; }
             // Browsers pause muted videos that scroll out of view; resume when back
             if (card.dataset.ytState === '2' && onScreen(card)) {
                 const iframe = live.get(card);
