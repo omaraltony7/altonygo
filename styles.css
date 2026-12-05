@@ -10802,3 +10802,48 @@ html[dir="rtl"] .role-badge-name { text-align: right; }
 }
 .tiktok-slide.is-loading .tiktok-tap-hint { opacity: 0; }
 .tiktok-slide.has-player:not([data-platform="youtube"]) .tiktok-touch-layer { display: none; }
+/* =====================================================================
+   v3.2.0 — Scroll mode autoplay switch
+   ===================================================================== */
+.tiktok-autoplay-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 36px;
+    padding: 0 0.6rem;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.tiktok-autoplay-btn .ap-switch {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 9999px;
+    background: #eab308;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+}
+.tiktok-autoplay-btn .ap-knob {
+    position: absolute;
+    top: 2px;
+    left: 14px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.2s ease;
+}
+.tiktok-autoplay-btn.is-off .ap-switch { background: rgba(255, 255, 255, 0.3); }
+.tiktok-autoplay-btn.is-off .ap-knob { left: 2px; }
+.tiktok-autoplay-btn.is-off { color: rgba(255, 255, 255, 0.7); }
+
+/* "Tap to play" only when autoplay is off and the video hasn't started */
+.tiktok-tap-hint { display: none; }
+.tiktok-scroll-overlay.autoplay-off .tiktok-slide:not(.has-player) .tiktok-tap-hint { display: inline-block; }

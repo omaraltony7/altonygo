@@ -104,6 +104,7 @@ const translations = {
         scrollModePillFilms: "أفلام",
         scrollModePillMedia: "ميديا",
         scrollModePillAds: "إعلانات",
+        scrollModeAutoplay: "تلقائي",
         modalTermsHeading: "شروط وضوابط العمل",
         modalContactTitle: "جاهز لبدء مشروعك القادم؟",
         modalContactDesc: "تواصل معي مباشرة لمناقشة التفاصيل وبدء التنفيذ فوراً.",
@@ -421,6 +422,7 @@ const translations = {
         scrollModePillFilms: "Films",
         scrollModePillMedia: "Media",
         scrollModePillAds: "Ads",
+        scrollModeAutoplay: "Auto",
         modalTermsHeading: "Work Guidelines & Ethical Standards",
         modalContactTitle: "Ready to Launch Your Next Project?",
         modalContactDesc: "Connect directly to discuss scope and kick off production immediately.",
@@ -3676,7 +3678,21 @@ function initTikTokScrollMode() {
     let activeSlideEl = null;   // slide currently snapped into view
     let loadTimer = null;       // delayed player creation (skips slides you flick past)
     let isOpen = false;
-    const PLAYER_LOAD_DELAY = 320; // ms a slide must stay in view before its video loads
+    const PLAYER_LOAD_DELAY = 200; // ms a slide must stay in view before its video loads (skips fast flicks)
+
+    // v3.2: Autoplay switch (remembered per visitor)
+    const autoplayBtn = document.getElementById('tiktokAutoplayBtn');
+    let autoplayOn = true;
+    try { autoplayOn = localStorage.getItem('altony-autoplay') !== 'off'; } catch (e) {}
+
+    function renderAutoplayBtn() {
+        overlay.classList.toggle('autoplay-off', !autoplayOn);
+        if (autoplayBtn) {
+            autoplayBtn.classList.toggle('is-off', !autoplayOn);
+            autoplayBtn.setAttribute('aria-pressed', autoplayOn ? 'true' : 'false');
+        }
+    }
+    renderAutoplayBtn();
 
     if (muteIcon) muteIcon.textContent = isMuted ? '🔇' : '🔊';
 
@@ -4049,7 +4065,7 @@ function initTikTokScrollMode() {
                             <svg viewBox="0 0 24 24" width="34" height="34" fill="#fff"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
                         </div>
                         <div class="tiktok-loading-ring" aria-hidden="true"></div>
-                        ${isYouTube ? '' : `<span class="tiktok-tap-hint">${isEn ? 'Tap to play' : 'اضغط للتشغيل'}</span>`}
+                        <span class="tiktok-tap-hint">${isEn ? 'Tap to play' : 'اضغط للتشغيل'}</span>
                     </div>
                     <div class="tiktok-player-slot"></div>
                     <div class="tiktok-touch-layer" title="${isEn ? 'Tap to play / pause' : 'انقر لتشغيل / إيقاف الفيديو'}"></div>
@@ -4196,16 +4212,97 @@ function initTikTokScrollMode() {
             }
         }
 
-        // Only create the player once the user stops on this slide.
-        // Instagram / TikTok / Drive embeds come with their own white UI, so those
-        // slides keep showing the full cover image (like every other slide) and
-        // load their player only when tapped.
         clearTimeout(loadTimer);
-        if ((slide.getAttribute('data-platform') || 'youtube') === 'youtube') {
+        cleanupPreloads(idx);
+
+        // A silently preloaded YouTube player is already waiting here: start it
+        // right away (no loading wait). Otherwise create the player once the user
+        // stops on this slide.
+        if (slide.dataset.preloaded) {
+            if (autoplayOn) promotePreloaded(slide, true);
+        } else if (autoplayOn) {
             loadTimer = setTimeout(() => {
                 if (isOpen && activeSlideEl === slide) loadPlayer(slide);
             }, PLAYER_LOAD_DELAY);
         }
+
+        // Warm up the next video in the background (muted + paused = silent)
+        setTimeout(() => {
+            if (isOpen && activeSlideEl === slide) preloadSlide(idx + 1);
+        }, 700);
+    }
+
+    function youtubeSrc(vid, autoplay, mute) {
+        return `https://www.youtube-nocookie.com/embed/${vid}?autoplay=${autoplay ? 1 : 0}&enablejsapi=1&mute=${mute ? 1 : 0}&playsinline=1&controls=0&loop=1&playlist=${vid}&rel=0&modestbranding=1&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`;
+    }
+
+    function subscribeYT(iframe, slide) {
+        try {
+            iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: slide.getAttribute('data-index'), channel: 'widget' }), '*');
+        } catch (e) {}
+    }
+
+    // Preload a YouTube slide's player muted and paused — it makes no sound
+    // until it becomes the active slide.
+    function preloadSlide(idx) {
+        const slides = container.querySelectorAll('.tiktok-slide');
+        const s = slides[idx];
+        if (!s || s === activeSlideEl || s.dataset.preloaded) return;
+        if ((s.getAttribute('data-platform') || 'youtube') !== 'youtube') return;
+        const slot = s.querySelector('.tiktok-player-slot');
+        const vid = s.getAttribute('data-vid');
+        if (!slot || !vid || slot.querySelector('iframe')) return;
+
+        const iframe = document.createElement('iframe');
+        iframe.className = 'tiktok-video-iframe';
+        iframe.src = youtubeSrc(vid, false, true);
+        iframe.setAttribute('frameborder', '0');
+        iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
+        iframe.setAttribute('allowfullscreen', '');
+        iframe.addEventListener('load', () => {
+            s.dataset.preloadReady = '1';
+            // If the user already swiped here while it was loading, start now
+            if (s === activeSlideEl && s.classList.contains('has-player')) {
+                subscribeYT(iframe, s);
+                sendYT(iframe, 'playVideo');
+                if (!isMuted) sendYT(iframe, 'unMute');
+            }
+        });
+        slot.appendChild(iframe);
+        s.dataset.preloaded = '1';
+    }
+
+    // Turn a preloaded (paused, muted) player into the live one
+    function promotePreloaded(slide, play) {
+        const iframe = slide.querySelector('.tiktok-player-slot iframe');
+        delete slide.dataset.preloaded;
+        if (!iframe) { loadPlayer(slide); return; }
+        slide.classList.add('has-player', 'is-loading');
+        slide.classList.remove('is-paused');
+        if (slide.dataset.preloadReady) {
+            subscribeYT(iframe, slide);
+            if (play) {
+                sendYT(iframe, 'playVideo');
+                if (!isMuted) sendYT(iframe, 'unMute');
+            }
+        }
+        setTimeout(() => {
+            if (slide === activeSlideEl && slide.classList.contains('has-player')) slide.classList.add('is-playing');
+            slide.classList.remove('is-loading');
+        }, 1500);
+    }
+
+    // Keep only the preload for the next slide; drop any others
+    function cleanupPreloads(activeIdx) {
+        container.querySelectorAll('.tiktok-slide[data-preloaded]').forEach(s => {
+            const i = parseInt(s.getAttribute('data-index'), 10);
+            if (i !== activeIdx && i !== activeIdx + 1) {
+                const slot = s.querySelector('.tiktok-player-slot');
+                if (slot) slot.innerHTML = '';
+                delete s.dataset.preloaded;
+                delete s.dataset.preloadReady;
+            }
+        });
     }
 
     function loadPlayer(slide) {
@@ -4227,7 +4324,7 @@ function initTikTokScrollMode() {
             src = `https://www.tiktok.com/embed/v2/${vid}`;
             cls += ' is-tiktok';
         } else {
-            src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&enablejsapi=1&mute=${muteVal}&playsinline=1&controls=0&loop=1&playlist=${vid}&rel=0&modestbranding=1&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`;
+            src = youtubeSrc(vid, true, muteVal === 1);
         }
 
         const iframe = document.createElement('iframe');
@@ -4242,9 +4339,7 @@ function initTikTokScrollMode() {
             slide.classList.add('is-playing');
             if (platform === 'youtube') {
                 // Subscribe to state updates so tap-to-pause knows the real state
-                try {
-                    iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: slide.getAttribute('data-index'), channel: 'widget' }), '*');
-                } catch (e) {}
+                subscribeYT(iframe, slide);
                 sendYT(iframe, isMuted ? 'mute' : 'unMute');
             }
         });
@@ -4275,9 +4370,17 @@ function initTikTokScrollMode() {
         }
         slide.classList.remove('is-playing', 'is-paused', 'has-player', 'is-loading');
         delete slide.dataset.ytState;
+        delete slide.dataset.preloaded;
+        delete slide.dataset.preloadReady;
     }
 
     function togglePlayPause(slide) {
+        if (slide.dataset.preloaded) {
+            // Autoplay is off and the player is already warm: start it instantly
+            clearTimeout(loadTimer);
+            promotePreloaded(slide, true);
+            return;
+        }
         const iframe = slide.querySelector('iframe');
         if (!iframe) {
             // Not loaded yet (or blocked) — load it now on tap
@@ -4402,6 +4505,23 @@ function initTikTokScrollMode() {
             if (activeSlideEl) {
                 const iframe = activeSlideEl.querySelector('iframe');
                 sendYT(iframe, isMuted ? 'mute' : 'unMute');
+            }
+        });
+    }
+
+    // Autoplay on / off. Turning it off leaves the current video as it is and
+    // stops the next ones from starting by themselves; turning it on starts the
+    // current slide if it isn't playing yet.
+    if (autoplayBtn) {
+        autoplayBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            autoplayOn = !autoplayOn;
+            try { localStorage.setItem('altony-autoplay', autoplayOn ? 'on' : 'off'); } catch (err) {}
+            renderAutoplayBtn();
+            if (autoplayOn && activeSlideEl && !activeSlideEl.classList.contains('has-player')) {
+                clearTimeout(loadTimer);
+                if (activeSlideEl.dataset.preloaded) promotePreloaded(activeSlideEl, true);
+                else loadPlayer(activeSlideEl);
             }
         });
     }
