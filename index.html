@@ -27,7 +27,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=3.3.1">
+    <link rel="stylesheet" href="styles.css?v=3.4.1">
 </head>
 
 <body>
@@ -1250,7 +1250,7 @@
                                 <span class="highlight-chip">علي جيلاني</span>
                                 <span class="highlight-chip">حسام الإمام</span>
                                 <span class="highlight-chip">حلمي حازم</span>
-                                <span class="highlight-chip">ميثم</span>
+                                <span class="highlight-chip">مايسم</span>
                             </div>
                         </div>
 
@@ -1490,14 +1490,20 @@
                     <button class="modal-nav-btn" id="categoryModalBack">
                         <span data-i18n="modalBackBtn">← العودة للمشاريع</span>
                     </button>
-                    <button class="btn-scroll-mode" id="categoryScrollModeBtn" type="button" title="وضع السكرول (TikTok Feed)">
-                        <span class="scroll-mode-sparkle">📱</span>
-                        <span class="scroll-mode-label" data-i18n="scrollModeLabel">Scroll Mode</span>
-                    </button>
-                    <button class="tiktok-autoplay-btn modal-autoplay-btn js-autoplay-toggle" id="modalAutoplayBtn" type="button" aria-pressed="true" title="تشغيل تلقائي / Autoplay">
-                        <span class="ap-switch" aria-hidden="true"><span class="ap-knob"></span></span>
-                        <span class="ap-label" data-i18n="scrollModeAutoplay">تلقائي</span>
-                    </button>
+                    <div class="modal-center-actions">
+                        <button class="btn-scroll-mode" id="categoryScrollModeBtn" type="button" title="وضع السكرول (TikTok Feed)">
+                            <span class="scroll-mode-sparkle">📱</span>
+                            <span class="scroll-mode-label" data-i18n="scrollModeLabel">Scroll Mode</span>
+                        </button>
+                        <button class="tiktok-autoplay-btn modal-autoplay-btn js-autoplay-toggle" id="modalAutoplayBtn" type="button" aria-pressed="true" title="تشغيل تلقائي / Autoplay">
+                            <span class="ap-switch" aria-hidden="true"><span class="ap-knob"></span></span>
+                            <span class="ap-label" data-i18n="scrollModeAutoplay">تلقائي</span>
+                        </button>
+                        <div class="autoplay-note" id="modalAutoplayNote" role="status">
+                            <span>⏳</span>
+                            <span data-i18n="autoplayNote">استنى ثانيتين.. الفيديوهات هتشتغل لوحدها من غير ما تدوس</span>
+                        </div>
+                    </div>
                     <div class="modal-top-controls">
                         <button class="modal-nav-btn" id="categoryModalExpand" title="تكبير الشاشة">
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
@@ -2266,7 +2272,7 @@
         </div>
     </footer>
 
-    <script src="app.js?v=3.3.1"></script>
+    <script src="app.js?v=3.4.1"></script>
 </body>
 
 </html>

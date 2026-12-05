@@ -10950,3 +10950,79 @@ html[dir="rtl"] .role-badge-name { text-align: right; }
     /* room for the autoplay switch: the expand button adds little on a phone */
     .modal-top-bar #categoryModalExpand { display: none !important; }
 }
+
+/* =====================================================================
+   v3.4.0 — Scroll Mode + Auto side by side, 2-second note, tap-to-unmute
+   ===================================================================== */
+.modal-center-actions {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.modal-top-bar .modal-center-actions .modal-autoplay-btn { margin: 0; }
+.autoplay-note {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 50%;
+    transform: translate(-50%, -6px);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 9999px;
+    background: rgba(10, 14, 30, 0.95);
+    border: 1px solid rgba(234, 179, 8, 0.55);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    color: #fde68a;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 20;
+}
+.autoplay-note.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+@media (max-width: 600px) {
+    .modal-center-actions { gap: 0.3rem; }
+    .autoplay-note { font-size: 0.7rem; padding: 0.4rem 0.7rem; white-space: normal; width: max-content; max-width: 86vw; text-align: center; }
+}
+
+/* Sound button on each autoplaying card (replaces the 🔇 badge) */
+.uae-video-card.preview-ready::after,
+.doctor-video-card.preview-ready::after { content: none; display: none; }
+.card-sound-btn {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 4 !important;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+.preview-ready > .card-sound-btn { display: flex; }
+.card-sound-btn.is-on {
+    background: #eab308;
+    border-color: #fde047;
+    box-shadow: 0 0 14px rgba(234, 179, 8, 0.6);
+}
+/* center the note under the whole top bar (not under the button group) */
+.modal-center-actions { position: static; }
+.modal-top-bar { position: relative; }
+@media (max-width: 600px) {
+    .autoplay-note { max-width: calc(100% - 24px); }
+}

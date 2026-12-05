@@ -105,6 +105,7 @@ const translations = {
         scrollModePillMedia: "ميديا",
         scrollModePillAds: "إعلانات",
         scrollModeAutoplay: "تلقائي",
+        autoplayNote: "استنى ثانيتين.. الفيديوهات هتشتغل لوحدها من غير ما تدوس",
         modalTermsHeading: "شروط وضوابط العمل",
         modalContactTitle: "جاهز لبدء مشروعك القادم؟",
         modalContactDesc: "تواصل معي مباشرة لمناقشة التفاصيل وبدء التنفيذ فوراً.",
@@ -423,6 +424,7 @@ const translations = {
         scrollModePillMedia: "Media",
         scrollModePillAds: "Ads",
         scrollModeAutoplay: "Auto",
+        autoplayNote: "Wait 2 seconds.. videos will start playing on their own",
         modalTermsHeading: "Work Guidelines & Ethical Standards",
         modalContactTitle: "Ready to Launch Your Next Project?",
         modalContactDesc: "Connect directly to discuss scope and kick off production immediately.",
@@ -4602,31 +4604,43 @@ function initTikTokScrollMode() {
    - YouTube video cards play by themselves (muted) as soon as
      they are on screen; tapping a card still opens the cinema
      player with sound.
-   - Only a few play at once (2 on phones, 3 on desktop), and a
-     card's player is removed as soon as it leaves the screen.
+   - 6 play at once (on screen first, then the nearest ones), and a
+     card is dropped when it is no longer among the 6 nearest.
    - Paused while scroll mode or the cinema player is open,
      when the tab is hidden, or when autoplay is switched off.
    ======================================================== */
 function initCardAutoplay() {
     if (!('IntersectionObserver' in window)) return;
     const CARD_SELECTOR = '.uae-video-card[data-vid], .doctor-video-card[data-vid]';
-    const MAX_LIVE = PERF.low ? 2 : 3;
-    const visible = new Set();
-    const live = new Map(); // card -> iframe
+    const MAX_LIVE = 6;            // always keep 6 videos playing (on screen first, then the nearest)
+    const near = new Set();        // cards on screen or close to it
+    const live = new Map();        // card -> iframe
     let enabled = AutoplayPref.get();
+    let soundCard = null;          // the one card currently playing with sound
     let syncTimer = null;
+    const isEn = () => (typeof currentLang !== 'undefined' && currentLang === 'en');
 
-    const io = new IntersectionObserver((entries) => {
+    const onEntries = (entries) => {
         entries.forEach(e => {
-            if (e.isIntersecting && e.intersectionRatio >= 0.55) visible.add(e.target);
-            else visible.delete(e.target);
+            if (e.isIntersecting) near.add(e.target);
+            else near.delete(e.target);
         });
         scheduleSync();
-    }, { threshold: [0, 0.55, 0.9] });
+    };
+    const thresholds = [0, 0.25, 0.5, 0.75, 1];
+    // Cards on the main page: watch the viewport (plus several screens above/below)
+    const pageIO = new IntersectionObserver(onEntries, { rootMargin: '400% 0px', threshold: thresholds });
+    // Cards inside a category page: watch its own scroll area
+    const scrollBody = document.getElementById('modalScrollBody');
+    const modalIO = scrollBody
+        ? new IntersectionObserver(onEntries, { root: scrollBody, rootMargin: '400% 0px', threshold: thresholds })
+        : pageIO;
+    if (scrollBody) scrollBody.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('scroll', scheduleSync, { passive: true });
 
     function scheduleSync() {
         clearTimeout(syncTimer);
-        syncTimer = setTimeout(sync, 250); // ignore cards you only scroll past
+        syncTimer = setTimeout(sync, 200);
     }
 
     function cinemaOpen() {
@@ -4634,20 +4648,78 @@ function initCardAutoplay() {
         return !!(m && m.classList.contains('active'));
     }
 
+    // How far a card is from the middle of the area it is shown in (0 = on screen)
+    function distance(card) {
+        const r = card.getBoundingClientRect();
+        if (!r.width || !r.height) return Infinity; // hidden section
+        let top = 0, bottom = window.innerHeight;
+        if (scrollBody && scrollBody.contains(card)) {
+            const s = scrollBody.getBoundingClientRect();
+            top = Math.max(top, s.top);
+            bottom = Math.min(bottom, s.bottom);
+        }
+        if (r.bottom > top && r.top < bottom) return 0;
+        return r.top >= bottom ? r.top - bottom : top - r.bottom;
+    }
+    function onScreen(card) { return distance(card) === 0; }
+
+    function send(iframe, func) {
+        try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: '' }), '*'); } catch (e) {}
+    }
+
     function sync() {
         const blocked = !enabled || document.hidden || cinemaOpen() ||
             document.body.classList.contains('v3-overlay-open');
         let want = [];
         if (!blocked) {
-            want = [...visible]
+            want = [...near]
                 .filter(c => c.isConnected && /^[\w-]{11}$/.test(c.getAttribute('data-vid') || ''))
-                .map(c => ({ c, r: c.getBoundingClientRect() }))
-                .sort((a, b) => (a.r.top - b.r.top) || (b.r.left - a.r.left))
+                .map(c => ({ c, d: distance(c), r: c.getBoundingClientRect() }))
+                .filter(x => x.d !== Infinity)
+                .sort((a, b) => (a.d - b.d) || (a.r.top - b.r.top) || (b.r.left - a.r.left))
                 .slice(0, MAX_LIVE)
                 .map(x => x.c);
         }
         live.forEach((_, card) => { if (!want.includes(card)) stop(card); });
-        want.forEach(start);
+        want.forEach(card => {
+            if (!live.has(card)) { start(card); return; }
+            // Browsers pause muted videos that scroll out of view; resume when back
+            if (card.dataset.ytState === '2' && onScreen(card)) {
+                const iframe = live.get(card);
+                if (card !== soundCard) send(iframe, 'mute');
+                send(iframe, 'playVideo');
+            }
+        });
+    }
+
+    function setSoundIcon(card, on) {
+        const b = card.querySelector('.card-sound-btn');
+        if (!b) return;
+        b.classList.toggle('is-on', on);
+        b.textContent = on ? '🔊' : '🔇';
+        b.setAttribute('aria-label', on ? (isEn() ? 'Mute' : 'كتم الصوت') : (isEn() ? 'Play sound' : 'تشغيل الصوت'));
+    }
+
+    // Tap the speaker on a card: sound on for that card only, right there
+    // (no fullscreen player). Every other card goes back to mute.
+    function toggleSound(card) {
+        const iframe = live.get(card);
+        if (!iframe) return;
+        if (soundCard === card) {
+            send(iframe, 'mute');
+            setSoundIcon(card, false);
+            soundCard = null;
+            return;
+        }
+        if (soundCard && live.has(soundCard)) {
+            send(live.get(soundCard), 'mute');
+            setSoundIcon(soundCard, false);
+        }
+        soundCard = card;
+        send(iframe, 'unMute');
+        send(iframe, 'setVolume');
+        send(iframe, 'playVideo');
+        setSoundIcon(card, true);
     }
 
     function start(card) {
@@ -4660,27 +4732,32 @@ function initCardAutoplay() {
         iframe.setAttribute('tabindex', '-1');
         iframe.setAttribute('aria-hidden', 'true');
         iframe.setAttribute('frameborder', '0');
-        // Once loaded: subscribe to player state and *command* it to play muted.
-        // (YouTube sometimes ignores autoplay=1 on players added after page load;
-        // an explicit mute + playVideo works in those cases.) Retry a few times
-        // until the player reports it is actually playing.
+        // Once loaded: subscribe to player state and command it to play muted
+        // (YouTube sometimes ignores autoplay=1 on players added after load).
         iframe.addEventListener('load', () => {
-            const send = (func) => {
-                try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: '' }), '*'); } catch (e) {}
-            };
             let tries = 0;
             const kick = () => {
                 if (live.get(card) !== iframe || card.dataset.ytState === '1') return;
                 try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'card', channel: 'widget' }), '*'); } catch (e) {}
-                send('mute');
-                send('playVideo');
+                if (card !== soundCard) send(iframe, 'mute');
+                send(iframe, 'playVideo');
                 if (++tries < 10) setTimeout(kick, 700);
             };
             kick();
-            // The thumbnail stays on top until YouTube reports "playing", so a
-            // blocked or slow player never shows a black or paused frame.
         });
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'card-sound-btn';
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation(); // don't open the cinema player
+            toggleSound(card);
+        });
+
         card.appendChild(iframe);
+        card.appendChild(btn);
+        setSoundIcon(card, false);
         card.classList.add('is-previewing');
         live.set(card, iframe);
     }
@@ -4691,10 +4768,12 @@ function initCardAutoplay() {
             iframe.src = 'about:blank';
             iframe.remove();
         }
+        const btn = card.querySelector('.card-sound-btn');
+        if (btn) btn.remove();
+        if (soundCard === card) soundCard = null;
         live.delete(card);
         card.classList.remove('is-previewing', 'preview-ready');
         delete card.dataset.ytState;
-        delete card.dataset.ytResume;
     }
 
     // Player state reports from the preview iframes (1 = playing)
@@ -4710,29 +4789,24 @@ function initCardAutoplay() {
             if (iframe.contentWindow !== e.source) return;
             const st = String(data.info.playerState);
             card.dataset.ytState = st;
+            // The thumbnail stays on top until YouTube reports "playing"
             if (st === '1') card.classList.add('preview-ready');
-            // Paused by the browser (e.g. after a brief visibility change): resume
-            if (st === '2' && !document.hidden) {
-                const n = parseInt(card.dataset.ytResume || '0', 10);
-                if (n < 3) {
-                    card.dataset.ytResume = String(n + 1);
-                    setTimeout(() => {
-                        if (live.get(card) !== iframe) return;
-                        try {
-                            iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: '' }), '*');
-                            iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: '' }), '*');
-                        } catch (err) {}
-                    }, 800);
-                }
+            if (st === '2' && onScreen(card) && !document.hidden) {
+                setTimeout(() => {
+                    if (live.get(card) === iframe && card.dataset.ytState === '2' && onScreen(card)) {
+                        if (card !== soundCard) send(iframe, 'mute');
+                        send(iframe, 'playVideo');
+                    }
+                }, 800);
             }
         });
     });
 
-    function observeAll(root) {
-        (root || document).querySelectorAll(CARD_SELECTOR).forEach(card => {
+    function observeAll() {
+        document.querySelectorAll(CARD_SELECTOR).forEach(card => {
             if (card.dataset.apObserved) return;
             card.dataset.apObserved = '1';
-            io.observe(card);
+            (scrollBody && scrollBody.contains(card) ? modalIO : pageIO).observe(card);
         });
     }
 
@@ -4742,24 +4816,41 @@ function initCardAutoplay() {
         muts.forEach(m => m.addedNodes.forEach(n => {
             if (n.nodeType === 1 && (n.matches?.(CARD_SELECTOR) || n.querySelector?.(CARD_SELECTOR))) found = true;
         }));
-        // drop players whose cards were removed from the page
-        live.forEach((_, card) => { if (!card.isConnected) { live.delete(card); visible.delete(card); } });
+        live.forEach((_, card) => { if (!card.isConnected) { live.delete(card); near.delete(card); if (soundCard === card) soundCard = null; } });
         if (found) observeAll();
     }).observe(document.body, { childList: true, subtree: true });
 
-    // Re-check when the cinema player / scroll mode opens or closes
+    // "Wait 2 seconds" note when a category page opens with autoplay on
+    const note = document.getElementById('modalAutoplayNote');
+    let noteTimer = null;
+    let modalWasOpen = document.body.classList.contains('v3-modal-open');
+    function showNote() {
+        if (!note || !enabled) return;
+        note.classList.add('show');
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => note.classList.remove('show'), 4500);
+    }
+
+    // Re-check when the cinema player / scroll mode / category page opens or closes
     const cinema = document.getElementById('uaeCinemaModal');
     if (cinema) new MutationObserver(scheduleSync).observe(cinema, { attributes: true, attributeFilter: ['class'] });
-    new MutationObserver(scheduleSync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => {
+        const open = document.body.classList.contains('v3-modal-open');
+        if (open && !modalWasOpen) showNote();
+        if (!open && note) note.classList.remove('show');
+        modalWasOpen = open;
+        scheduleSync();
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', scheduleSync);
 
     window.addEventListener('altony-autoplay-change', (e) => {
         enabled = !!e.detail;
         renderButtons();
+        if (enabled) showNote(); else if (note) note.classList.remove('show');
         sync();
     });
 
-    // "Autoplay" switch in the category page top bar
+    // "Auto" switch in the category page top bar
     const buttons = [...document.querySelectorAll('.js-autoplay-toggle')];
     function renderButtons() {
         buttons.forEach(b => {
@@ -4774,5 +4865,6 @@ function initCardAutoplay() {
     renderButtons();
 
     observeAll();
+    if (modalWasOpen) showNote();
 }
 document.addEventListener('DOMContentLoaded', initCardAutoplay);
