@@ -30,7 +30,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="styles.min.css?v=3.5.1">
+    <link rel="stylesheet" href="styles.min.css?v=3.5.3">
 </head>
 
 <body>
@@ -273,28 +273,32 @@
                 </div>
 
                 <!-- Showreel Video Container with Glass Frame -->
+                <!-- v3.5.2: lightweight poster; Vimeo's ~370KB player loads only when pressed -->
                 <div class="video-container">
-                    <iframe
-                        src="https://player.vimeo.com/video/1091220604?autoplay=0&loop=1&title=0&byline=0&portrait=0"
-                        width="100%" height="100%" frameborder="0"
-                        allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen
-                        title="Altony Showreel"></iframe>
+                    <button type="button" class="reel-facade" id="reelFacade"
+                        data-src="https://player.vimeo.com/video/1091220604?autoplay=1&loop=1&title=0&byline=0&portrait=0"
+                        aria-label="تشغيل الشوريل / Play showreel">
+                        <img src="images and videos/showreel-poster.jpg" alt="Altony Showreel" width="800" height="450"
+                            fetchpriority="high" decoding="async">
+                        <span class="reel-facade-play" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="30" height="30" fill="#fff"><polygon points="7 4 20 12 7 20 7 4"></polygon></svg>
+                        </span>
+                    </button>
                 </div>
             </div>
 
             <!-- 2. STATS COUNTER STRIP (Directly after Showreel, with count-up animation) -->
             <div class="stats-strip reveal" id="stats-counter-strip">
                 <div class="stat-box">
-                    <div class="stat-box-number" data-target="4" data-prefix="+" data-suffix="">+0</div>
+                    <div class="stat-box-number" data-target="4" data-prefix="+" data-suffix="">+4</div>
                     <div class="stat-box-label" data-i18n="stat1Label">سنوات خبرة</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-box-number" data-target="3" data-prefix="+" data-suffix="">+0</div>
+                    <div class="stat-box-number" data-target="3" data-prefix="+" data-suffix="">+3</div>
                     <div class="stat-box-label" data-i18n="stat2Label">سنوات في Carrots</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-box-number" data-target="400" data-prefix="+" data-suffix="M">+0M</div>
+                    <div class="stat-box-number" data-target="400" data-prefix="+" data-suffix="M">+400M</div>
                     <div class="stat-box-label" data-i18n="stat3Label">مشاهدة حصدتها المشاريع</div>
                 </div>
             </div>
@@ -2266,7 +2270,7 @@
         </div>
     </footer>
 
-    <script src="app.js?v=3.5.1"></script>
+    <script src="app.js?v=3.5.3"></script>
 </body>
 
 </html>

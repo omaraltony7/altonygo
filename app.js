@@ -1220,6 +1220,12 @@ function runCountersAnimation() {
 }
 
 function animateSingleCounter(el) {
+    // Phones: the final numbers are already in the HTML, so they paint with the
+    // first frame (this box is the page's "largest paint" on mobile). No count-up.
+    if (PERF.low) {
+        el.classList.add('counted');
+        return;
+    }
     const targetVal = parseFloat(el.getAttribute('data-target'));
     const prefix = el.getAttribute('data-prefix') || '';
     const suffix = el.getAttribute('data-suffix') || '';
@@ -4896,3 +4902,37 @@ function initCardAutoplay() {
     if (modalWasOpen) showNote();
 }
 document.addEventListener('DOMContentLoaded', initCardAutoplay);
+
+/* ========================================================
+   v3.5.2 SHOWREEL POSTER -> VIMEO PLAYER ON DEMAND
+   The Vimeo player (~370KB of scripts) used to load with the page even
+   though the reel only plays when pressed. Now a poster image is shown and
+   the player is created on the first press, with autoplay so one press plays.
+   ======================================================== */
+(function initReelFacade() {
+    const btn = document.getElementById('reelFacade');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+        const iframe = document.createElement('iframe');
+        iframe.src = btn.getAttribute('data-src');
+        iframe.width = '100%';
+        iframe.height = '100%';
+        iframe.setAttribute('frameborder', '0');
+        iframe.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.setAttribute('allowfullscreen', '');
+        iframe.title = 'Altony Showreel';
+        btn.replaceWith(iframe);
+    }, { once: true });
+    // Warm up the connection when the visitor is about to press
+    const warm = () => {
+        ['https://player.vimeo.com', 'https://f.vimeocdn.com', 'https://i.vimeocdn.com'].forEach(h => {
+            const l = document.createElement('link');
+            l.rel = 'preconnect';
+            l.href = h;
+            document.head.appendChild(l);
+        });
+    };
+    btn.addEventListener('pointerenter', warm, { once: true });
+    btn.addEventListener('touchstart', warm, { once: true, passive: true });
+})();
