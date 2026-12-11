@@ -8,12 +8,15 @@
     <meta name="description"
         content="بورتفوليو عمر رمضان التوني (التوني) - مونتير وموشن جرافيك ديزاينر محترف. إعلانات تجارية لكبار الشركات، صناع المحتوى، وأفلام وثائقية.">
 
-    <!-- Google Fonts: Cairo (Original Signature Arabic Font), Changa, IBM Plex Sans Arabic, Readex Pro, Plus Jakarta Sans -->
+    <!-- Google Fonts: only the two families the site actually uses (Cairo for Arabic,
+         Plus Jakarta Sans for English). Loaded without blocking the first paint;
+         text shows immediately in a system font and swaps when the font arrives. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Changa:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
+    <link rel="preload" as="style"
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+        onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"></noscript>
     <link rel="icon" type="image/png" href="Untitled-1.png">
     <link rel="canonical" href="https://altonygo.com/">
     <meta name="theme-color" content="#05030f">
@@ -27,22 +30,13 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=3.4.3">
+    <link rel="stylesheet" href="styles.css?v=3.5.0">
 </head>
 
 <body>
 
-    <!-- Preloader Animation Screen -->
-    <div class="preloader" id="preloader">
-        <div class="preloader-ring-wrapper">
-            <div class="preloader-spinner"></div>
-            <div class="preloader-inner-glow"></div>
-            <div class="preloader-logo">
-                <span data-i18n="logoText">التوني</span><span class="dot">.</span>
-            </div>
-        </div>
-        <div class="preloader-tagline" data-i18n="preloaderTagline">جاري إعداد التجربة البصرية...</div>
-    </div>
+    <!-- v3.5: the full-screen preloader was removed — it hid the finished page for
+         ~1.5s on every visit and was the main reason for the slow Speed Index -->
 
     <!-- Cosmic Particle Canvas -->
     <canvas id="particles-canvas"></canvas>
@@ -2272,7 +2266,7 @@
         </div>
     </footer>
 
-    <script src="app.js?v=3.4.3"></script>
+    <script src="app.js?v=3.5.0"></script>
 </body>
 
 </html>

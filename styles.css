@@ -11026,3 +11026,39 @@ html[dir="rtl"] .role-badge-name { text-align: right; }
 @media (max-width: 600px) {
     .autoplay-note { max-width: calc(100% - 24px); }
 }
+
+/* =====================================================================
+   v3.5.0 — PageSpeed: phones don't render the decorative poster layer
+   (a 216x239 image stretched over the whole page at 10% opacity — it was
+   the page's "Largest Contentful Paint" and was found late, after the CSS)
+   ===================================================================== */
+html.perf-lite .ambient-reference-poster { display: none !important; }
+
+/* ---------- v3.5.0 design fixes (phone) ---------- */
+/* Terms page: the two action buttons touched each other and had different widths */
+.terms-container > div:has(> .secondary-btn),
+.terms-container > div:has(> .primary-btn) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.8rem;
+}
+@media (max-width: 600px) {
+    .terms-container > div:has(> .secondary-btn),
+    .terms-container > div:has(> .primary-btn) {
+        flex-direction: column;
+        margin-top: 2rem !important;
+    }
+    .terms-container > div:has(> .secondary-btn) > *,
+    .terms-container > div:has(> .primary-btn) > * {
+        width: min(300px, 100%);
+        justify-content: center;
+        margin: 0 !important;
+        box-sizing: border-box;
+    }
+    .terms-container { padding-bottom: 1.5rem !important; }
+}
+/* About page: the "Senior Video Editor" pill sat glued to the name */
+#about-section .section-header .section-title { line-height: 1.4 !important; }
+#about-section .full-name-highlight { margin-top: 0.7rem !important; }
