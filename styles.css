@@ -4509,7 +4509,7 @@ html[lang="en"] .category-modal-dialog {
 }
 .category-modal-dialog.is-fullscreen .modal-scroll-body > * {
     max-width: 1400px !important;
-    width: min(1400px, 92vw) !important;
+    width: 100% !important;
     margin-left: auto !important;
     margin-right: auto !important;
     box-sizing: border-box !important;
@@ -7061,7 +7061,7 @@ html[lang="en"] .creators-anchor-nav {
     border-radius: 9999px !important;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
     width: fit-content !important;
-    max-width: min(1040px, 94vw) !important;
+    max-width: min(1040px, 100%) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -8618,7 +8618,7 @@ html[lang="en"] .creators-anchor-nav {
     .category-modal-dialog:not(.is-fullscreen) .doctors-stacked-container,
     .category-modal-dialog:not(.is-fullscreen) .creators-stacked-container {
         max-width: 1040px !important;
-        width: min(1040px, 94vw) !important;
+        width: 100% !important;
         margin-left: auto !important;
         margin-right: auto !important;
         box-sizing: border-box !important;
@@ -8635,7 +8635,7 @@ html[lang="en"] .creators-anchor-nav {
     .category-modal-dialog:not(.is-fullscreen) #modalDoctorsStickyBar,
     .category-modal-dialog:not(.is-fullscreen) #modalCreatorsStickyBar {
         width: fit-content !important;
-        max-width: min(1040px, 94vw) !important;
+        max-width: min(1040px, 100%) !important;
         margin: 1.25rem auto 2rem !important;
         padding: 0.5rem 1rem !important;
         border-radius: 9999px !important;
@@ -10848,29 +10848,8 @@ html[dir="rtl"] .role-badge-name { text-align: right; }
 .tiktok-tap-hint { display: none; }
 .tiktok-scroll-overlay.autoplay-off .tiktok-slide:not(.has-player) .tiktok-tap-hint { display: inline-block; }
 
-/* =====================================================================
-   v3.3.0 — Category pages: size content to the modal, not the screen
-   (width: min(1040px, 94vw) made blocks wider than the padded modal at
-   in-between widths, so in RTL they spilled past the left edge and were cut)
-   ===================================================================== */
-.category-modal-dialog .uae-hero-box,
-.category-modal-dialog .creators-modal-hero,
-.category-modal-dialog .doctor-stacked-block,
-.category-modal-dialog .creator-stacked-block,
-.category-modal-dialog .doctors-stacked-container,
-.category-modal-dialog .creators-stacked-container,
-.category-modal-dialog:not(.is-fullscreen) .uae-hero-box,
-.category-modal-dialog:not(.is-fullscreen) .creators-modal-hero,
-.category-modal-dialog:not(.is-fullscreen) .doctor-stacked-block,
-.category-modal-dialog:not(.is-fullscreen) .creator-stacked-block,
-.category-modal-dialog:not(.is-fullscreen) .doctors-stacked-container,
-.category-modal-dialog:not(.is-fullscreen) .creators-stacked-container {
-    width: 100% !important;
-    max-width: 1040px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    box-sizing: border-box !important;
-}
+/* Category pages: content is sized to the modal (100%), never to the screen (vw):
+   vw made it wider than the padded modal, so it was cut on one side */
 #modalScrollBody { overflow-x: hidden; }
 .category-modal-dialog .uae-triplets-grid { justify-content: center !important; }
 
@@ -11109,4 +11088,48 @@ html.perf-lite .reveal {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+}
+
+/* =====================================================================
+   v3.6.1 — Category pages: everything centered at every width
+   ===================================================================== */
+/* The last row (1-2 leftover cards) sits in the middle instead of on one side */
+.category-modal-dialog .uae-triplets-grid,
+.category-modal-dialog .doctor-videos-grid,
+.category-modal-dialog .branded-ads-grid {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+}
+.category-modal-dialog .uae-triplets-grid > *,
+.category-modal-dialog .doctor-videos-grid > * {
+    flex: 0 0 auto;
+    margin: 0 !important;
+    width: min(245px, 100%) !important;
+}
+.category-modal-dialog .branded-ads-grid > * {
+    flex: 0 0 auto;
+    margin: 0 !important;
+    width: calc((100% - 2.5rem) / 3) !important;
+}
+@media (max-width: 900px) {
+    .category-modal-dialog .branded-ads-grid > * { width: calc((100% - 1rem) / 2) !important; }
+}
+@media (max-width: 600px) {
+    .category-modal-dialog .branded-ads-grid > * { width: 100% !important; }
+}
+/* Reserve the scrollbar's width on both sides so content is truly centered */
+#modalScrollBody { scrollbar-gutter: stable both-edges; }
+/* Very small phones: keep the close button inside the bar */
+@media (max-width: 380px) {
+    .modal-top-bar { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+    .modal-top-bar .scroll-mode-sparkle { display: none; }
+    .modal-top-bar .modal-nav-btn,
+    .modal-top-bar .btn-scroll-mode { padding-left: 0.4rem !important; padding-right: 0.4rem !important; font-size: 0.64rem !important; }
+}
+@media (max-width: 680px) {
+    .modal-top-bar #categoryModalExpand { display: none !important; }
+}
+@media (max-width: 340px) {
+    .sparkle-icon { display: none !important; }
 }
