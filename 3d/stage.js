@@ -16,7 +16,7 @@ const FINE = mq('(hover: hover) and (pointer: fine)');
 const home = $('#home-section');
 
 const D0 = 11;    // how far the camera stands from a section (there it shows 1:1)
-const GAP = 26;   // distance between two sections
+const GAP = 17;   // distance between two sections
 const BASE_Y = 1.1;
 
 /* Shared with world.js */
@@ -29,6 +29,12 @@ const me = document.createElement('div');
 me.className = 'hero-me';
 me.innerHTML = '<span><img src="images and videos/altony-cutout.webp" alt="Omar Altony" width="660" height="1140" fetchpriority="high" decoding="async"></span>';
 $('.hero').prepend(me);
+// title, subtitle and buttons share one axis (and one depth, so perspective cannot pull them apart)
+const words = document.createElement('div');
+words.className = 'hero-words';
+words.append($('.hero-title'), $('.hero-subtitle-badge'), $('.hero-cta-group'));
+me.after(words);
+$('.hero-floating-elements').remove(); // the app icons are real 3D objects now (world.js)
 const numbers = $('#stats-counter-strip'), brands = $('.trusted-container');
 
 const finale = document.createElement('div');          // closing stop: call to action + footer
@@ -37,7 +43,7 @@ finale.append(cta, foot);
 home.append(finale);
 
 const defs = [
-    { el: $('.hero'), ar: 'البداية', en: 'Start', x: 0, yaw: 0, units: [['.hero-me', 60], ['.hero-title', 30], ['.hero-subtitle-badge', 50], ['.hero-cta-group', 20], ['.hero-floating-elements', 80]] },
+    { el: $('.hero'), ar: 'البداية', en: 'Start', x: 0, yaw: 0, units: [['.hero-me', 60], ['.hero-title', 30], ['.hero-subtitle-badge', 30], ['.hero-cta-group', 30]] },
     { el: $('#showreel-section'), ar: 'الشوريل', en: 'Showreel', x: -2.4, yaw: 0.26, units: [['.showreel-compact-badge', 0], ['.video-container', 0]], solid: 'door', size: 0.86 },
     { el: numbers, ar: 'الأرقام', en: 'Numbers', x: 2.4, yaw: -0.26, units: [['.stat-box', 40]], float: 9, size: 0.86 },
     { el: brands, ar: 'الشركات', en: 'Brands', x: -2.4, yaw: 0.26, units: [['.trusted-header-pill', 20], ['.brands-marquee-wrapper', 40]] },
@@ -214,7 +220,7 @@ home.addEventListener('click', (e) => {
     if (dive.on) return;
     const s = stops[WORK], o = offset(card, s.el), R = rot(s.Yaw, s.Pitch, 0);
     const lx = (o.x + card.offsetWidth / 2 - s.w / 2) * s.s, ly = -(o.y + card.offsetHeight / 2 - s.h / 2) * s.s;
-    const d = D0 * 0.4;
+    const d = D0 * 0.55;
     dive.pose = { x: s.X + R[0] * lx + R[1] * ly + R[2] * d, y: s.Y + R[3] * lx + R[4] * ly + R[5] * d, z: s.z + R[6] * lx + R[7] * ly + R[8] * d };
     dive.on = true; dive.card = card;
     // build the project page first (it can hold the browser for a moment), then move: CSS fades it in later
@@ -261,7 +267,7 @@ function pose(u) {
     const i = clamp(Math.floor(u), 0, total - 1), j = Math.min(i + 1, total - 1), a = poses[i], b = poses[j], t = u - i;
     const o = {}; for (const key in a) o[key] = lerp(a[key], b[key], t);
     // between two sections the camera swoops up a little and leans into the turn
-    if (b.z !== a.z) { const h = Math.sin(t * Math.PI); o.y += h * 0.9; o.pitch -= h * 0.05; o.lean = h * (b.yaw - a.yaw) * 0.22; } else o.lean = 0;
+    if (b.z !== a.z) { const h = Math.sin(t * Math.PI); o.y += h * 0.35; o.pitch -= h * 0.02; o.lean = h * (b.yaw - a.yaw) * 0.22; } else o.lean = 0;
     return o;
 }
 
@@ -278,23 +284,23 @@ function update(dt) {
         const raw = clamp(scrollY / STEP, 0, total - 1), i = Math.floor(raw);
         su += (i + smooth(clamp((raw - i - 0.05) / 0.9)) - su) * (1 - Math.exp(-dt * 6));
         p = pose(su);
-    } else { // other pages scroll normally above the moving timeline
-        const m = Math.max(1, root.scrollHeight - vh);
-        p = { x: 0, y: BASE_Y, z: lerp(-30, -120, scrollY / m), yaw: 0, pitch: tilt0, elev: 0, lean: 0 };
+    } else { // other pages: a fixed picture. It ignores the scroll and the mouse, only its lights move
+        p = { x: 0, y: BASE_Y, z: -30, yaw: 0, pitch: tilt0, elev: 0, lean: 0 };
+        cam.mx = cam.my = 0;
     }
     dive.k = clamp(dive.k + (dive.on ? dt / 1.05 : -dt / 0.9));
     dive.t = dive.k * dive.k * dive.k * (dive.k * (dive.k * 6 - 15) + 10); // starts and stops without a jerk
     if (dive.pose && dive.t > 0.002) { p.x = lerp(p.x, dive.pose.x, dive.t); p.y = lerp(p.y, dive.pose.y, dive.t); p.z = lerp(p.z, dive.pose.z, dive.t); }
 
     const idleX = Math.sin(now * 0.42) * (portrait ? 0.28 : 0.16), idleY = Math.sin(now * 0.31) * (portrait ? 0.35 : 0.12); // the camera breathes even without a mouse
-    cam.mx += (mouse.x + idleX - cam.mx) * (1 - Math.exp(-dt * 5)); cam.my += (mouse.y + idleY - cam.my) * (1 - Math.exp(-dt * 5));
-    const calm = 1 - dive.t, ease = homeNow ? 1 : 1 - Math.exp(-dt * 4);
+    if (homeNow) { cam.mx += (mouse.x + idleX - cam.mx) * (1 - Math.exp(-dt * 5)); cam.my += (mouse.y + idleY - cam.my) * (1 - Math.exp(-dt * 5)); }
+    const calm = 1 - dive.t, ease = 1; stage.still = !homeNow;
     const nz = lerp(cam.z, p.z, ease), sway = portrait ? 0.35 : 1;
     cam.speed = lerp(cam.speed, (nz - cam.z) / Math.max(dt, 0.001), 0.15);
     cam.x = lerp(cam.x, p.x + cam.mx * 1.25 * sway * calm, ease); cam.y = lerp(cam.y, p.y + cam.my * 0.6 * sway * calm, ease); cam.z = nz;
     cam.yaw = lerp(cam.yaw, p.yaw + cam.mx * 0.045 * sway * calm, ease); cam.pitch = lerp(cam.pitch, p.pitch - cam.my * 0.018 * sway * calm, ease);
     cam.roll = -p.lean; cam.elev = lerp(cam.elev, p.elev, ease);
-    const wide = (portrait ? 68 : 55) + clamp(Math.abs(cam.speed) * 0.28, 0, 13) * calm;
+    const wide = (portrait ? 68 : 55) + clamp(Math.abs(cam.speed) * 0.1, 0, 3) * calm;
     cam.fov = lerp(cam.fov, wide, 0.2);
 
     if (homeNow) place(dt); else { stage.focus = 5; stage.active = 0; } // other pages: a soft backdrop

@@ -36,7 +36,7 @@ function start() {
     renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(FOG, 11, 50);
+    scene.fog = new THREE.Fog(FOG, 11, 40);
     const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 160);
 
     /* ---------- Sky: a nebula, painted once into a cube map ---------- */
@@ -193,18 +193,19 @@ function start() {
 
     /* The playhead travels with you */
     const playhead = new THREE.Group();
+    let bar, head, w0 = 1, headX = 1;
     {
         // like an editor's playhead: a handle at one end and a fine line of light that always
         // lies level in the picture, whatever way the camera looks
         const w = LANES * LANE_W + 1.5;
-        const bar = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.034), new THREE.ShaderMaterial({
+        bar = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.034), new THREE.ShaderMaterial({
             transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color(ACCENT) } },
             vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
             fragmentShader: 'varying vec2 u; uniform vec3 c; void main(){ gl_FragColor=vec4(mix(c,vec3(1.),.45)*1.5, smoothstep(1.,.45,u.x)); }'
         }));
         accents.push([bar.material.uniforms.c.value, 1]);
-        const head = new THREE.Mesh(extrude(roundedPoly([[-0.3, -0.2], [0.1, -0.2], [0.34, 0], [0.1, 0.2], [-0.3, 0.2]], 0.05), 0.07, 0.03, 4), chrome(ACCENT, { metalness: 0.3, roughness: 0.25, emissive: 0x7a38ff, emissiveIntensity: 0.7 }));
-        head.position.x = -w / 2 - 0.3;
+        head = new THREE.Mesh(extrude(roundedPoly([[-0.3, -0.2], [0.1, -0.2], [0.34, 0], [0.1, 0.2], [-0.3, 0.2]], 0.05), 0.07, 0.03, 4), chrome(ACCENT, { metalness: 0.3, roughness: 0.25, emissive: 0x7a38ff, emissiveIntensity: 0.7 }));
+        w0 = w; headX = w / 2 + 0.3;
         const curtain = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.5), new THREE.ShaderMaterial({
             transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
             vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -218,50 +219,39 @@ function start() {
 
     /* ---------- Objects along the way ---------- */
     const items = []; // {o, x, y, z, s, spin, push}
-    const place = (o, x, y, z, s = 1, opts = {}) => { scene.add(o); items.push({ o, x, y, z, s, vx: 0, vy: 0, rx: 0, ry: 0, base: opts.base || 0, sway: opts.sway ?? 0.35, phase: rnd() * 6 }); return o; };
+    const place = (o, x, y, z, s = 1, opts = {}) => { scene.add(o); items.push({ o, x, y, z, s, vx: 0, vy: 0, rx: 0, ry: 0, base: opts.base || 0, tall: opts.tall, sway: opts.sway ?? 0.35, phase: rnd() * 6 }); return o; };
 
-    // Play button
+    // The three apps, as thick glossy tiles. Drawn here, so they stay sharp at any size
     {
-        const g = new THREE.Group();
-        g.add(new THREE.Mesh(extrude(roundedPoly([[-1, -1.25], [1.35, 0], [-1, 1.25]], 0.42), 0.55, 0.16, 8), chrome(ACCENT, { metalness: 1, roughness: 0.24 })));
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.1, 20, 110), chrome(ACCENT, { metalness: 1, roughness: 0.2 }));
-        const thin = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.012, 8, 120), glow(ACCENT, 1));
-        const back = halo(ACCENT, 9, 0.1); back.position.z = -2.4; g.add(ring, thin, back);
-        g.userData.tick = (t) => { ring.rotation.y = Math.sin(t * 0.5) * 0.5; thin.rotation.set(t * 0.35, t * 0.5, 0); };
-        place(g, -11.6, 4.4, -16, 1, { base: 0.42 });
-    }
-    // Camera lens
-    {
-        const g = new THREE.Group();
-        const pts = [[0.95, -1.3], [1.32, -1.3], [1.36, -1.22], [1.36, -0.5], [1.52, -0.42], [1.52, 0.35], [1.62, 0.42], [1.62, 1.05], [1.56, 1.12], [1.36, 1.12], [1.22, 0.7], [0.9, 0.35]].map((p) => new THREE.Vector2(...p));
-        const barrel = new THREE.Mesh(new THREE.LatheGeometry(pts, 80), chrome(INK, { roughness: 0.32 }));
-        barrel.rotation.x = Math.PI / 2;
-        const glass = new THREE.Mesh(new THREE.SphereGeometry(1.9, 48, 24, 0, Math.PI * 2, 0, 0.72), chrome(0x15141a, { metalness: 1, roughness: 0.05 }));
-        glass.rotation.x = Math.PI / 2; glass.position.z = -1.05;
-        const gold = new THREE.Mesh(new THREE.TorusGeometry(1.57, 0.035, 12, 90), glow(ACCENT, 1.4)); gold.position.z = 0.36;
-        const grip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 0.07, 0.62), chrome(0x2c2445), 44);
-        const d = new THREE.Object3D();
-        for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; d.position.set(Math.cos(a) * 1.54, Math.sin(a) * 1.54, -0.04); d.rotation.z = a; d.updateMatrix(); grip.setMatrixAt(i, d.matrix); }
-        const back = halo(ACCENT, 8, 0.08); back.position.z = -2.4; g.add(barrel, glass, gold, grip, back);
-        g.userData.tick = (t) => { grip.rotation.z = t * 0.25; };
-        place(g, 12, 3.6, -16.5, 1.05, { base: -0.5 });
-    }
-    // Graph-editor curve with keyframes (easing)
-    {
-        const g = new THREE.Group();
-        const pts = [[-9, -1.6], [-6, -1.5], [-3.4, 2.4], [0, 2.6], [3.2, 2.5], [5.6, -0.8], [9, -0.6]].map(([x, y], i) => new THREE.Vector3(x, y, Math.sin(i * 1.4) * 1.4));
-        const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.028, 10), glow(ACCENT, 1.1)));
-        const kf = extrude(rect(0.6, 0.6, 0.08), 0.16, 0.06), gold = chrome(ACCENT, { metalness: 1 });
-        const keys = [0, 2, 3, 5, 6].map((i) => { const m = new THREE.Mesh(kf, gold); m.position.copy(pts[i]); m.rotation.z = Math.PI / 4; g.add(m); return m; });
-        const runner = halo(0xd8ccff, 1.2, 0.8); g.add(runner);
-        g.userData.tick = (t) => { keys.forEach((k, i) => { k.rotation.y = t * 0.9 + i; }); curve.getPointAt(smooth((t * 0.16) % 1), runner.position); };
-        place(g, 3, 4.6, -154, 1.15, { sway: 0.15 });
+        const face = (paint) => { const c = document.createElement('canvas'); c.width = c.height = 512; paint(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+        const adobe = (letters) => face((x) => {
+            x.fillStyle = '#00005b'; x.fillRect(0, 0, 512, 512);
+            x.fillStyle = '#9999ff'; x.font = '700 262px "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(letters, 256, 348);
+        });
+        const resolve = face((x) => {
+            const bg = x.createLinearGradient(0, 0, 0, 512); bg.addColorStop(0, '#26313f'); bg.addColorStop(1, '#121922'); x.fillStyle = bg; x.fillRect(0, 0, 512, 512);
+            [[0, '#4fd2e6', '#1f7fd0'], [Math.PI * 2 / 3, '#ff9a3c', '#e0313c'], [Math.PI * 4 / 3, '#5fce5a', '#f3dc3a']].forEach(([a, c1, c2]) => { // three petals meeting in the middle
+                x.save(); x.translate(256, 268); x.rotate(a);
+                const g = x.createLinearGradient(-70, -170, 70, -40); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g;
+                x.beginPath(); x.moveTo(0, -14); x.bezierCurveTo(-28, -52, -76, -66, -76, -116); x.arc(0, -116, 76, Math.PI, 0); x.bezierCurveTo(76, -66, 28, -52, 0, -14); x.fill(); x.restore();
+            });
+        });
+        const S = 2.1, body = extrude(rect(S, S, 0.46), 0.26, 0.09, 6), geo = new THREE.ShapeGeometry(rect(S, S, 0.46), 16), p = geo.attributes.position, uv = geo.attributes.uv;
+        for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / S + 0.5, p.getY(k) / S + 0.5);
+        const app = (map, edge, x, y, z, base, tall) => {
+            const g = new THREE.Group();
+            const front = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.35, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12 })); front.position.z = 0.225;
+            g.add(new THREE.Mesh(body, chrome(edge, { metalness: 0.5, roughness: 0.28 })), front);
+            place(g, x, y, z, 1, { base, sway: 0.3, tall });
+        };
+        app(adobe('Ae'), 0x2a2a9c, -9.6, 4.1, -13, 0.4, [-2.75, 5.2]);
+        app(adobe('Pr'), 0x2a2a9c, 9.7, 4.7, -13, -0.4, [2.75, 5.4]);
+        app(resolve, 0x33414f, -2.7, -1.7, -13, -0.3, [2.85, 2.2]);
     }
     // Closing scene: a graph editor. Keyframes on a curve, each with its bezier handles
     {
         const g = new THREE.Group();
-        const keysAt = [[-12.6, -3.4], [-9.7, 1.5], [0, 3.5], [9.7, 1.5], [12.6, -3.4]].map(([x, y], i) => new THREE.Vector3(x, y, i % 2 ? 0.6 : 0));
+        const keysAt = [[-11.4, -3.4], [-9.7, 1.5], [0, 3.5], [9.7, 1.5], [11.4, -3.4]].map(([x, y], i) => new THREE.Vector3(x, y, i % 2 ? 0.6 : 0));
         const slope = [[0.5, 1.7], [1.8, 2], [3.6, 0], [1.8, -2], [0.5, -1.7]].map(([x, y]) => new THREE.Vector3(x, y, 0));
         const path = new THREE.CurvePath();
         for (let i = 0; i < 4; i++) path.add(new THREE.CubicBezierCurve3(keysAt[i], keysAt[i].clone().add(slope[i]), keysAt[i + 1].clone().sub(slope[i + 1]), keysAt[i + 1]));
@@ -281,7 +271,7 @@ function start() {
         });
         const runner = halo(0xe6dcff, 0.9, 0.9); g.add(runner);
         g.userData.tick = (t) => { keys.forEach((k, i) => { k.rotation.y = Math.sin(t * 0.7 + i * 1.3) * 0.7; }); path.getPointAt(smooth((t * 0.12) % 1), runner.position); };
-        place(g, 0, 2.1, -170, 1, { sway: 0.08 });
+        place(g, 0, 2.1, -(stage.D0 + stage.GAP * 6 + 3), 1, { sway: 0.08 });
     }
     // Loose keyframes drifting everywhere
     const drift = [];
@@ -290,7 +280,7 @@ function start() {
         const cols = [ACCENT, 0x2e2547, 0x2e2547].map((c) => new THREE.Color(c));
         for (let i = 0; i < driftMesh.count; i++) {
             const side = rnd() > 0.5 ? 1 : -1;
-            drift.push({ x: side * (2.5 + rnd() * 10), y: -1 + rnd() * 8, z: -5 - rnd() * 176, s: 0.35 + rnd() * 0.5, p: rnd() * 6, r: 0.3 + rnd() });
+            drift.push({ x: side * (2.5 + rnd() * 10), y: -1 + rnd() * 8, z: -5 - rnd() * (stage.GAP * 6 + 20), s: 0.35 + rnd() * 0.5, p: rnd() * 6, r: 0.3 + rnd() });
             // nothing floats between the visitor and something they are reading
             const d = drift[i], n = Math.round((-d.z - stage.D0) / stage.GAP), front = d.z + stage.D0 + n * stage.GAP;
             if (n > 0 && front > -3 && Math.abs(d.x) < 11) d.x += side * 9;
@@ -314,7 +304,7 @@ function start() {
     const windowMat = new THREE.ShaderMaterial({
         uniforms: { fogC: { value: new THREE.Color(FOG) } }, blending: THREE.NoBlending, side: THREE.FrontSide,
         vertexShader: 'varying float d; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }',
-        fragmentShader: 'uniform vec3 fogC; varying float d; void main(){ float f=smoothstep(12.,40.,d); gl_FragColor=vec4(fogC*f,f); }'
+        fragmentShader: 'uniform vec3 fogC; varying float d; void main(){ float f=smoothstep(12.,29.,d); gl_FragColor=vec4(fogC*f,f); }'
     });
 
     const thick = (w, h, r, depth, bevel) => { // front face at z = 0, body behind it
@@ -381,6 +371,15 @@ function start() {
     let quality = BEST, good = 0, t = 0, spread = 1, small = 1, push0 = 1;
     camera.rotation.order = 'YXZ';
 
+    /* Inner pages: soft lights that breathe slowly in a fixed picture */
+    const lights = new THREE.Group(), LIGHTS = [];
+    scene.add(lights);
+    for (let i = 0; i < (SMALL ? 12 : 22); i++) {
+        const h = halo(i % 3 ? ACCENT : 0x5f86ff, 0.5 + rnd() * 1.5, 0), side = i % 2 ? 1 : -1;
+        h.position.set(side * (1.5 + rnd() * 13), -2.5 + rnd() * 8, -40 - rnd() * 14);
+        lights.add(h); LIGHTS.push([h.material, rnd() * 6.3, 0.25 + rnd() * 0.35, 0.25 + rnd() * 0.45]);
+    }
+
     /* Depth of field: the picture is drawn once, then blurred by distance from the focus, like a
        real lens. The focus follows the stop the visitor is at (stage.focus). */
     const shot = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: SMALL ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4) });
@@ -438,12 +437,15 @@ function start() {
         m.set(cam.mx, cam.my);
         ray.setFromCamera(m, camera);
         plane.constant = -(FLOOR_Y + 0.4 + cam.elev);
-        if (cam.pointer && ray.ray.intersectPlane(plane, V) && V.distanceTo(camera.position) < 42) hit.copy(V); else hit.set(0, FLOOR_Y, 999);
+        if (cam.pointer && !stage.still && ray.ray.intersectPlane(plane, V) && V.distanceTo(camera.position) < 42) hit.copy(V); else hit.set(0, FLOOR_Y, 999);
         ray.ray.at(7.5, cursorLight.position);
 
         // clips: rise under the pointer, light up as the playhead crosses them
         const pz = z - 10.4;
         playZ.value = pz; wave.value = t; playhead.rotation.y = cam.yaw; playhead.position.x = cam.x - Math.sin(cam.yaw) * 10.4; playhead.position.z = z - Math.cos(cam.yaw) * 10.4;
+        playhead.visible = !stage.still;
+        const half = 10.4 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; // the handle never leaves the picture
+        head.position.x = Math.max(-headX, -half * 0.88); bar.scale.x = (headX - 0.3) / (w0 / 2); bar.position.x = head.position.x + 0.3 + bar.scale.x * w0 / 2;
         for (let i = 0; i < clips.length; i++) {
             const c = clips[i];
             if (c.done && (c.z > z + 14 || c.z < z - 70)) continue;
@@ -451,7 +453,8 @@ function start() {
             const dx = c.x - hit.x, dz = Math.max(0, Math.abs(c.z - hit.z) - c.len / 2);
             const near = Math.exp(-(dx * dx + dz * dz) * 0.13), on = Math.abs(c.z - pz) < c.len / 2 ? 1 : 0;
             c.lift = lerp(c.lift, near * 1.5 + on * 0.22, 1 - Math.exp(-dt * 7));
-            c.heat = lerp(c.heat, Math.max(on, near * 0.7), 1 - Math.exp(-dt * (on ? 14 : 2.6)));
+            const live = stage.still ? Math.max(0, Math.sin(t * 0.55 + i * 2.4)) ** 6 : on; // inner pages: clips glow one after another
+            c.heat = lerp(c.heat, Math.max(live, near * 0.7), 1 - Math.exp(-dt * (on ? 14 : 2.6)));
             P.set(c.x, FLOOR_Y + c.lift, c.z); S.set(LANE_W - 0.2, c.h * 2, c.len);
             clipMesh.setMatrixAt(i, M.compose(P, NOROT, S));
             clipMesh.setColorAt(i, C.copy(c.color).lerp(hot, Math.min(1, c.heat * 0.3)));
@@ -461,10 +464,11 @@ function start() {
         // objects: float, face the pointer, and get pushed away when it is over them
         for (const it of items) {
             const vis = it.z < z + 4 && it.z > z - 64; it.o.visible = vis; if (!vis) continue;
-            const x = it.x * spread, y = it.y + push0 + Math.sin(t * 0.7 + it.phase) * 0.18;
+            const tall = it.tall && camera.aspect < 1; // portrait screens have their own places for the app icons
+            const x = tall ? it.tall[0] : it.x * spread, y = (tall ? it.tall[1] : it.y + push0) + Math.sin(t * 0.7 + it.phase) * 0.18;
             V.set(x, y, it.z).project(camera);
             const px = V.x - m.x, py = V.y - m.y, d = Math.hypot(px * camera.aspect, py);
-            const push = cam.pointer ? Math.exp(-d * d * 3.5) : 0;
+            const push = cam.pointer && !stage.still ? Math.exp(-d * d * 3.5) : 0;
             it.vx = lerp(it.vx, px / (d + 0.12) * push * 1.1, 0.07); it.vy = lerp(it.vy, py / (d + 0.12) * push * 0.8, 0.07);
             it.ry = lerp(it.ry, it.base + Math.sin(t * 0.5 + it.phase) * it.sway * 0.45 - px * 0.55, 0.06);
             it.rx = lerp(it.rx, Math.cos(t * 0.45 + it.phase) * it.sway * 0.25 + py * 0.45, 0.06);
@@ -480,6 +484,8 @@ function start() {
             driftMesh.setMatrixAt(i, M.compose(P, Q.setFromEuler(E), S));
         }
         driftMesh.instanceMatrix.needsUpdate = true;
+        lights.visible = !!stage.still;
+        if (stage.still) for (const [mat, p0, sp, top] of LIGHTS) mat.opacity = top * (0.5 + 0.5 * Math.sin(t * sp + p0)) ** 2;
         syncBodies();
         mood.lerp(moodTo.set(MOOD[stage.active || 0]), 1 - Math.exp(-dt * 1.6)); // colors drift, never jump
         for (const [c, power] of accents) c.copy(mood).multiplyScalar(power);

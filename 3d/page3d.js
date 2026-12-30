@@ -78,14 +78,6 @@ function frame(t) {
 
 // Brand logos roll on a cylinder
 const strip = document.getElementById('brandsMarqueeContainer'), track = document.getElementById('brandsTrack'), logos = [...track.children];
-// each logo gets a band of light that sweeps across its own shape
-logos.forEach((l, i) => {
-    const img = l.querySelector('img'); if (!img) return;
-    const box = document.createElement('span'), shine = document.createElement('i');
-    box.className = 'logo3d'; img.before(box); box.append(img, shine);
-    shine.style.setProperty('--logo', `url("${img.src}")`);
-    shine.style.animationDelay = (i % 9) * -0.55 + 's';
-});
 function roll() {
     requestAnimationFrame(roll);
     if (document.hidden || !strip.closest('.st-on') || document.body.classList.contains('v3-modal-open')) return;

@@ -32,7 +32,7 @@
     </script>
     <link rel="stylesheet" href="styles.violet.min.css?v=1">
     <!-- 3D experiment -->
-    <link rel="stylesheet" href="3d/page3d.css?v=27">
+    <link rel="stylesheet" href="3d/page3d.css?v=31">
     <script>if (window.WebGLRenderingContext && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("three-d");</script>
 </head>
 
@@ -2276,11 +2276,11 @@
     <script src="app.js?v=3.6.1-3d"></script>
     <!-- 3D experiment: page motion right away, the heavy 3D world once the page itself has loaded -->
     <script>window.USE_3D = document.documentElement.classList.contains("three-d");</script>
-    <script src="3d/stage.js?v=27"></script>
-    <script type="module">if (window.USE_3D) import("./3d/page3d.js?v=27");</script>
+    <script src="3d/stage.js?v=31"></script>
+    <script type="module">if (window.USE_3D) import("./3d/page3d.js?v=31");</script>
     <script>
         if (window.USE_3D) window.addEventListener("load", function () {
-            var go = function () { import("./3d/world.js?v=27").catch(function (e) { console.error(e); document.documentElement.classList.remove("three-d"); }); };
+            var go = function () { import("./3d/world.js?v=31").catch(function (e) { console.error(e); document.documentElement.classList.remove("three-d"); }); };
             window.requestIdleCallback ? requestIdleCallback(go, { timeout: 800 }) : setTimeout(go, 200);
         });
     </script>
