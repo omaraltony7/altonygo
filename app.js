@@ -1672,7 +1672,8 @@ const mediaPostVideosData = [
     { id: "fYjK5zhiSEk", title: "إعلان حملة تسويقية متكاملة 07", titleAr: "إعلان حملة تسويقية متكاملة 07", titleEn: "Full Marketing Campaign Ad 07" },
     { id: "lFu9YbQd_XQ", title: "مونتاج تجاري فخم 08", titleAr: "مونتاج تجاري فخم 08", titleEn: "Luxury Commercial Post 08" },
     { id: "uK8ndAd2CbE", title: "عرض خدمات البوست برودكشن 09", titleAr: "عرض خدمات البوست برودكشن 09", titleEn: "Studio Workflow Presentation 09" },
-    { id: "p8c-iRvLfas", title: "ريلز إعلاني لشركات الميديا 10", titleAr: "ريلز إعلاني لشركات الميديا 10", titleEn: "Media Agency Video Reel 10" }
+    { id: "p8c-iRvLfas", title: "ريلز إعلاني لشركات الميديا 10", titleAr: "ريلز إعلاني لشركات الميديا 10", titleEn: "Media Agency Video Reel 10" },
+    { id: "UwmNn21LCWU", title: "إعلان Carrots مع د. مجدي 11", titleAr: "إعلان Carrots مع د. مجدي 11", titleEn: "Carrots x Dr. Magdy Promo 11" }
 ];
 
 const creatorsData = [
