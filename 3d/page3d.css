@@ -1,0 +1,97 @@
+/* 3D EXPERIMENT — loaded after styles.min.css; everything is scoped to html.three-d */
+#world3d {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100lvh;
+    z-index: -1;
+    pointer-events: none;
+    display: none;
+    opacity: 0;
+    transition: opacity 1.1s ease;
+}
+html.three-d #world3d { display: block; }
+#world3d.ready { opacity: 1; }
+
+/* the 3D world replaces the flat background */
+html.three-d { background: #0a0420; }
+html.three-d body { background: transparent !important; }
+html.three-d .ambient-bg,
+html.three-d #particles-canvas,
+html.three-d .cursor-glow-follower { display: none !important; }
+
+/* room between sections so the world shows and the cards have space to fly in */
+html.three-d .hero { padding-top: 15vh !important; padding-bottom: 13vh !important; }
+html.three-d .showreel-compact-wrapper { margin-bottom: 12vh !important; }
+html.three-d .stats-strip { margin-bottom: 12vh !important; }
+html.three-d .categories { padding-top: 16vh !important; padding-bottom: 18vh !important; }
+html.three-d .testimonials { padding-bottom: 20vh !important; }
+@media (max-width: 768px) {
+    html.three-d .hero { padding-top: 9vh !important; padding-bottom: 7vh !important; }
+    html.three-d .showreel-compact-wrapper,
+    html.three-d .stats-strip { margin-bottom: 8vh !important; }
+    html.three-d .categories { padding-top: 9vh !important; padding-bottom: 10vh !important; }
+}
+
+/* text sits over a moving scene: keep it readable */
+html.three-d .hero-title { filter: drop-shadow(0 6px 22px rgba(5, 1, 18, 0.85)); }
+html.three-d .section-title,
+html.three-d .section-tag { text-shadow: 0 2px 18px rgba(5, 1, 18, 0.95), 0 0 4px rgba(5, 1, 18, 0.8); }
+html.three-d footer { background: rgba(5, 2, 16, 0.72) !important; }
+
+.card3d {
+    will-change: transform;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease !important;
+    backface-visibility: hidden;
+}
+.card3d .bento-card-bg,
+.card3d .bento-top-row,
+.card3d .bento-bottom-group { transition: opacity 0.4s ease !important; }
+.glare3d {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.2), rgba(192, 132, 252, 0.08) 38%, transparent 68%);
+    mix-blend-mode: screen;
+}
+html.three-d .stat-box,
+html.three-d .contact-card,
+html.three-d .term-card,
+html.three-d .chat-bubble,
+html.three-d .about-avatar-card,
+html.three-d .about-lead-card,
+html.three-d .about-highlight-card,
+html.three-d .about-mentor-card { position: relative; }
+html.three-d .hero-title,
+html.three-d .hero-subtitle-badge,
+html.three-d .hero-cta-group { will-change: transform; }
+html.three-d .brand-item { transition: none !important; }
+/* software badges: clear of the play button and the lens */
+@media (min-width: 901px) {
+    html.three-d .badge-ae { top: 74% !important; left: 1% !important; }
+    html.three-d .badge-pr { top: 9% !important; right: 27% !important; }
+    html.three-d .badge-davinci { top: 78% !important; bottom: auto !important; right: 3% !important; }
+}
+/* logos: a soft dark band so they stay readable over the flying screens */
+html.three-d .brands-marquee-wrapper {
+    background: linear-gradient(180deg, transparent, rgba(8, 3, 24, 0.78) 28%, rgba(8, 3, 24, 0.78) 72%, transparent);
+    padding: 1.4rem 0;
+}
+html.three-d .trusted-container > :first-child { position: relative; z-index: 1; }
+/* text cards need a steadier backing than the flat site's glass */
+html.three-d .stat-box,
+html.three-d .contact-card,
+html.three-d .term-card,
+html.three-d .about-lead-card,
+html.three-d .about-highlight-card,
+html.three-d .about-mentor-card,
+html.three-d [class*="contact-cta"],
+html.three-d .hero-subtitle-badge,
+html.three-d .secondary-btn { background-color: rgba(13, 6, 34, 0.86) !important; background-image: linear-gradient(145deg, rgba(124, 58, 237, 0.16), rgba(14, 165, 233, 0.05)) !important; }
+/* cards swinging in from the sides must not widen the page */
+html.three-d main { overflow-x: clip; }
+html.three-d .inquiry-banner { background-color: rgba(13, 6, 34, 0.8) !important; }

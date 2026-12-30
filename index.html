@@ -31,6 +31,9 @@
         })();
     </script>
     <link rel="stylesheet" href="styles.min.css?v=3.6.1">
+    <!-- 3D experiment -->
+    <link rel="stylesheet" href="3d/page3d.css?v=2">
+    <script>if (window.WebGLRenderingContext) document.documentElement.classList.add("three-d");</script>
 </head>
 
 <body>
@@ -39,7 +42,7 @@
          ~1.5s on every visit and was the main reason for the slow Speed Index -->
 
     <!-- Cosmic Particle Canvas -->
-    <canvas id="particles-canvas"></canvas>
+    <canvas id="world3d" aria-hidden="true"></canvas>
 
         <!-- Ambient Glow / Mesh Orbs & Animated Scroll Background -->
     <div class="ambient-bg" aria-hidden="true" id="ambientBg">
@@ -2271,6 +2274,14 @@
     </footer>
 
     <script src="app.js?v=3.6.1"></script>
+    <!-- 3D experiment: page motion right away, the heavy 3D world once the page itself has loaded -->
+    <script type="module" src="3d/page3d.js?v=2"></script>
+    <script>
+        window.addEventListener("load", function () {
+            var go = function () { import("./3d/world.js?v=2").catch(function () { document.documentElement.classList.remove("three-d"); }); };
+            window.requestIdleCallback ? requestIdleCallback(go, { timeout: 800 }) : setTimeout(go, 200);
+        });
+    </script>
 </body>
 
 </html>
