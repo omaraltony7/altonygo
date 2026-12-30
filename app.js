@@ -3324,6 +3324,7 @@ function createAutoMarquee(container, track, opts = {}) {
 }
 
 function initTestimonialsSlider() {
+    if (window.USE_3D) return; // 3D experiment: the comments are a ring (3d/stage.js)
     createAutoMarquee(
         document.getElementById('testimonialsSlider'),
         document.getElementById('testimonialsTrack'),

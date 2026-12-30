@@ -1,124 +1,90 @@
 /* =====================================================================
-   3D EXPERIMENT — the page's own cards live in the same 3D space:
-   they swing in from the depth on scroll and turn toward the mouse.
+   3D cards outside the home stage: the About / Contact / Terms pages and
+   everything inside an opened category page. Cards swing in from the depth
+   as they scroll into view and turn toward the mouse.
    ===================================================================== */
 const mq = (q) => window.matchMedia(q).matches;
 const FINE = mq('(hover: hover) and (pointer: fine)');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = (t) => 1 - Math.pow(1 - t, 3);
+const PAGE = '.contact-card, .term-card, .about-avatar-card, .about-lead-card, .about-highlight-card, .about-mentor-card, .inquiry-banner:not(.st-unit)';
+const MODAL = '.uae-video-card, .doctor-video-card, .branded-ad-card, .film-video-card, .film-bts-card, .other-project-card, .uae-hero-box, .modal-generic-header, .creator-philosophy-card';
+const K = innerWidth < 769 ? 0.55 : 1;
+const body = document.getElementById('modalScrollBody');
+const items = new Map();
 
-if (!mq('(prefers-reduced-motion: reduce)')) init();
-
-function init() {
-    const CARDS = '.showreel-compact-wrapper, .stat-box, .bento-card, .contact-card, .term-card, .about-avatar-card, .about-lead-card, .about-highlight-card, .about-mentor-card';
-    const TILT_ONLY = '.chat-bubble'; // these ride in the moving testimonials strip
-    const K = innerWidth < 769 ? 0.6 : 1;
-    const items = new Map();
-
-    function add(el, enter) {
-        const glare = document.createElement('span');
-        glare.className = 'glare3d'; glare.setAttribute('aria-hidden', 'true');
-        const inner = el.matches('.showreel-compact-wrapper') ? el.querySelector('.video-container') : el;
-        inner.appendChild(glare);
-        el.classList.add('card3d');
-        items.set(el, { el, enter, glare, top: 0, h: 0, side: 0, first: false, rx: 0, ry: 0, tx: 0, ty: 0, lift: 0, hover: false, was: '', layers: enter ? [...el.querySelectorAll('.bento-card-bg'), ...el.querySelectorAll('.bento-top-row, .bento-bottom-group')] : [] });
-    }
-    document.querySelectorAll(CARDS).forEach((el) => add(el, true));
-    document.querySelectorAll(TILT_ONLY).forEach((el) => add(el, false));
-
-    // Layout position without our own transforms
-    function measure() {
-        const vh = innerHeight, vw = innerWidth;
-        items.forEach((it) => {
-            if (!it.enter) return;
-            let y = 0, x = 0, n = it.el;
-            while (n) { y += n.offsetTop; x += n.offsetLeft; n = n.offsetParent; }
-            it.top = y; it.h = it.el.offsetHeight;
-            it.side = clamp(((x + it.el.offsetWidth / 2) - vw / 2) / (vw / 2), -1, 1);
-            it.first = y < vh * 0.8; // already on screen when the page opens
-        });
-    }
-
-    const mouse = { x: 0, y: 0 }, soft = { x: 0, y: 0 };
-    let hovered = null;
-    if (FINE) {
-        addEventListener('pointermove', (e) => {
-            mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1;
-            const el = e.target.closest && e.target.closest('.card3d');
-            if (hovered && hovered.el !== el) { hovered.hover = false; hovered.tx = hovered.ty = 0; hovered = null; }
-            if (el && items.has(el)) {
-                hovered = items.get(el); hovered.hover = true;
-                const r = el.getBoundingClientRect();
-                const px = clamp((e.clientX - r.left) / r.width), py = clamp((e.clientY - r.top) / r.height);
-                const max = clamp(4200 / Math.max(r.width, 1), 5, 15);
-                hovered.ty = (px - 0.5) * 2 * max; hovered.tx = (0.5 - py) * 2 * max;
-                hovered.glare.style.setProperty('--gx', px * 100 + '%'); hovered.glare.style.setProperty('--gy', py * 100 + '%');
-            }
-        }, { passive: true });
-        document.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = 0; if (hovered) { hovered.hover = false; hovered.tx = hovered.ty = 0; hovered = null; } });
-    }
-
-    // Hero pieces float at different depths
-    const hero = [['.hero-title', 60, 16, 9], ['.hero-subtitle-badge', 110, 26, 7], ['.hero-cta-group', 150, 34, 7]].map(([s, z, move, tilt]) => ({ el: document.querySelector(s), z, move, tilt })).filter((h) => h.el);
-    const badges = [...document.querySelectorAll('.hero-floating-elements')];
-
-    // Brand logos roll on a cylinder
-    const strip = document.getElementById('brandsMarqueeContainer'), track = document.getElementById('brandsTrack');
-    const logos = track ? [...track.children] : [];
-    let logoX = [], stripW = 0;
-    const measureLogos = () => { stripW = strip ? strip.clientWidth : 0; logoX = logos.map((l) => l.offsetLeft + l.offsetWidth / 2); };
-
-    const set = (el, v) => el.style.setProperty('transform', v, 'important');
-    const busy = () => document.hidden || document.body.classList.contains('v3-modal-open') || document.body.classList.contains('v3-overlay-open');
-
-    function frame() {
-        requestAnimationFrame(frame);
-        if (busy()) return;
-        const vh = innerHeight, sy = scrollY;
-        soft.x += (mouse.x - soft.x) * 0.08; soft.y += (mouse.y - soft.y) * 0.08;
-
-        if (sy < vh * 1.2) {
-            const out = clamp(sy / (vh * 0.75));
-            hero.forEach((h) => set(h.el, `perspective(900px) translate3d(${(soft.x * h.move).toFixed(2)}px, ${(soft.y * h.move * 0.6 - out * h.z * 0.5).toFixed(2)}px, ${(out * h.z * 1.5).toFixed(1)}px) rotateX(${(-soft.y * h.tilt + out * 26 * K).toFixed(2)}deg) rotateY(${(soft.x * h.tilt).toFixed(2)}deg)`));
-            badges.forEach((b) => set(b, `translate3d(${(-soft.x * 34).toFixed(1)}px, ${(-soft.y * 26 - out * 120).toFixed(1)}px, 0)`));
-        }
-
-        items.forEach((it) => {
-            it.rx += (it.tx - it.rx) * 0.13; it.ry += (it.ty - it.ry) * 0.13; it.lift += ((it.hover ? 1 : 0) - it.lift) * 0.13;
-            let p = 1, q = 0;
-            if (it.enter) {
-                const y = it.top - sy;
-                if (y > vh * 1.6 || y + it.h < -vh * 0.6) return;
-                p = it.first ? 1 : ease(clamp((vh * 1.04 - y) / (vh * 0.42)));   // coming in from below
-                q = clamp((vh * 0.12 - (y + it.h * 0.62)) / (vh * 0.4));          // leaving at the top
-            } else if (!it.hover && it.lift < 0.004) { if (it.was) { it.el.style.removeProperty('transform'); it.was = ''; } return; }
-            const a = 1 - p;
-            const v = `perspective(1100px) translate3d(${(it.side * a * 90 * K).toFixed(1)}px, ${(a * 110 * K).toFixed(1)}px, ${(-a * 420 * K - q * 160 + it.lift * 34).toFixed(1)}px) rotateX(${(it.rx - a * 42 * K + q * 24 * K).toFixed(2)}deg) rotateY(${(it.ry - it.side * a * 34 * K).toFixed(2)}deg)`;
-            if (v !== it.was) {
-                it.was = v; set(it.el, v);
-                it.layers.forEach((l, i) => set(l, i === 0 && l.classList.contains('bento-card-bg') ? `translate3d(${(-it.ry * 0.9).toFixed(1)}px, ${(it.rx * 0.9).toFixed(1)}px, 0) scale(${(1 + it.lift * 0.07).toFixed(3)})` : `translate3d(${(it.ry * 0.75).toFixed(1)}px, ${(-it.rx * 0.75).toFixed(1)}px, 0)`));
-            }
-            it.glare.style.opacity = it.lift.toFixed(2);
-        });
-
-        if (strip && stripW) {
-            const r = strip.getBoundingClientRect();
-            if (r.bottom > 0 && r.top < vh) {
-                const m = /translate3d\((-?[\d.]+)px/.exec(track.style.transform), off = m ? parseFloat(m[1]) : 0;
-                logos.forEach((l, i) => {
-                    const n = (logoX[i] + off - stripW / 2) / (stripW / 2);
-                    if (n < -1.4 || n > 1.4) return;
-                    set(l, `perspective(700px) translateZ(${(-n * n * 170 * K).toFixed(0)}px) rotateY(${(n * 58 * K).toFixed(1)}deg)`);
-                });
-            }
-        }
-    }
-
-    const remeasure = () => { measure(); measureLogos(); };
-    new ResizeObserver(remeasure).observe(document.body);
-    addEventListener('resize', remeasure);
-    addEventListener('load', remeasure);
-    document.querySelectorAll('.page-section').forEach((s) => new MutationObserver(remeasure).observe(s, { attributes: true, attributeFilter: ['class'] }));
-    remeasure();
-    requestAnimationFrame(frame);
+function add(el, box) {
+    if (items.has(el)) return;
+    el.classList.add('card3d');
+    items.set(el, { el, box, top: 0, h: 1, side: 0, rx: 0, ry: 0, tx: 0, ty: 0, lift: 0, hover: false, p: 0, was: '' });
 }
+function measure() {
+    items.forEach((it, el) => {
+        if (!el.isConnected) { items.delete(el); return; }
+        if (!el.offsetParent) { it.h = 0; return; } // hidden page or category
+        let y = 0, x = 0, n = el;
+        while (n && n !== it.box) { y += n.offsetTop; x += n.offsetLeft; n = n.offsetParent; }
+        const w = it.box ? it.box.clientWidth : innerWidth;
+        it.top = y; it.h = el.offsetHeight; it.side = clamp((x + el.offsetWidth / 2 - w / 2) / (w / 2), -1, 1);
+    });
+}
+let due = 0;
+const refresh = () => { clearTimeout(due); due = setTimeout(() => {
+    document.querySelectorAll(PAGE).forEach((el) => add(el, null));
+    body.querySelectorAll(MODAL).forEach((el) => add(el, body));
+    measure();
+}, 60); };
+new MutationObserver((l) => { if (l.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !/IFRAME|BUTTON|SPAN/.test(n.tagName)) || m.type === 'attributes')) refresh(); })
+    .observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] , attributeOldValue: false });
+document.querySelectorAll('.page-section').forEach((s) => new MutationObserver(refresh).observe(s, { attributes: true, attributeFilter: ['class'] }));
+let opened = false;
+new MutationObserver(() => { // a category just opened: play its entrance again
+    const now = document.body.classList.contains('v3-modal-open');
+    if (now && !opened) { items.forEach((it) => { if (it.box) it.p = 0; }); refresh(); }
+    opened = now;
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+new ResizeObserver(refresh).observe(body); addEventListener('resize', refresh); addEventListener('load', refresh);
+
+let hovered = null;
+if (FINE) addEventListener('pointermove', (e) => {
+    const el = e.target.closest && e.target.closest('.card3d'), it = el && items.get(el);
+    if (hovered && hovered !== it) { hovered.hover = false; hovered.tx = hovered.ty = 0; }
+    hovered = it || null;
+    if (!it) return;
+    it.hover = true;
+    const r = el.getBoundingClientRect(), max = clamp(3600 / Math.max(r.width, 1), 2.5, 13);
+    it.ty = (clamp((e.clientX - r.left) / r.width) - 0.5) * 2 * max; it.tx = (0.5 - clamp((e.clientY - r.top) / r.height)) * 2 * max;
+}, { passive: true });
+
+let last = 0;
+function frame(t) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(t - (last || t), 50) / 1000; last = t;
+    if (document.hidden || document.body.classList.contains('v3-overlay-open')) return;
+    const inModal = document.body.classList.contains('v3-modal-open');
+    items.forEach((it) => {
+        if (!it.h || !!it.box !== inModal) return;
+        const vh = it.box ? it.box.clientHeight : innerHeight, y = it.top - (it.box ? it.box.scrollTop : scrollY);
+        if (y > vh * 1.3 || y + it.h < -vh * 0.5) { if (y > vh) it.p = 0; return; }
+        // each card plays its own entrance once it is on screen
+        const want = y < vh * 0.94 ? 1 : 0;
+        it.p += (want - it.p) * (1 - Math.exp(-dt * (4.2 - Math.abs(it.side) * 1.4)));
+        if (it.p > 0.998) it.p = 1;
+        it.rx += (it.tx - it.rx) * 0.14; it.ry += (it.ty - it.ry) * 0.14; it.lift += ((it.hover ? 1 : 0) - it.lift) * 0.14;
+        const a = 1 - it.p;
+        const v = a === 0 && it.lift < 0.003 ? 'none' : `perspective(1100px) translate3d(${(it.side * a * 160 * K).toFixed(1)}px,${(a * 130 * K).toFixed(1)}px,${(-a * 620 * K + it.lift * 36).toFixed(1)}px) rotateX(${(it.rx - a * 50 * K).toFixed(2)}deg) rotateY(${(it.ry + it.side * a * 55 * K).toFixed(2)}deg)`;
+        if (v !== it.was) { it.was = v; it.el.style.setProperty('transform', v, 'important'); it.el.style.setProperty('opacity', clamp(it.p * 1.6).toFixed(3), a ? 'important' : ''); }
+    });
+}
+
+// Brand logos roll on a cylinder
+const strip = document.getElementById('brandsMarqueeContainer'), track = document.getElementById('brandsTrack'), logos = [...track.children];
+function roll() {
+    requestAnimationFrame(roll);
+    if (document.hidden || !strip.closest('.st-on') || document.body.classList.contains('v3-modal-open')) return;
+    const w = strip.clientWidth, m = /translate3d\((-?[\d.]+)px/.exec(track.style.transform), off = m ? +m[1] : 0;
+    logos.forEach((l) => {
+        const n = (l.offsetLeft + l.offsetWidth / 2 + off - w / 2) / (w / 2);
+        if (n > -1.4 && n < 1.4) l.style.setProperty('transform', `perspective(700px) translateZ(${(-n * n * 170 * K).toFixed(0)}px) rotateY(${(n * 58 * K).toFixed(1)}deg)`, 'important');
+    });
+}
+refresh(); requestAnimationFrame(frame); requestAnimationFrame(roll);
