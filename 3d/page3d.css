@@ -69,9 +69,6 @@ html.three-d .about-mentor-card, html.three-d .inquiry-banner, html.three-d .her
 html.three-d .section-title, html.three-d .section-tag { text-shadow: 0 2px 18px rgba(5, 1, 18, 0.95), 0 0 4px rgba(5, 1, 18, 0.8); }
 
 /* ---------- Opening a project: the page rises out of the depth ---------- */
-html.three-d .category-modal { perspective: 1500px; }
-html.three-d .category-modal-dialog { transform: translate3d(0, 16vh, -1100px) rotateX(42deg) !important; transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) !important; }
-html.three-d .category-modal.active .category-modal-dialog { transform: none !important; }
 .card3d { transition: border-color 0.3s ease, box-shadow 0.3s ease !important; }
 
 /* ---------- Mini timeline and hint ---------- */
@@ -83,7 +80,7 @@ html.home3d #stageNav { display: flex; }
 #stageNav i { width: 7px; height: 22px; border-radius: 3px; background: rgba(168, 85, 247, 0.45); transition: background 0.3s, height 0.3s, box-shadow 0.3s; }
 #stageNav .past i { background: #7c3aed; }
 #stageNav .on i { height: 32px; background: #ffa51f; box-shadow: 0 0 14px rgba(255, 165, 31, 0.8); }
-#stageHint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 900; display: none; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 0.85rem; pointer-events: none; transition: opacity 0.4s; text-shadow: 0 1px 10px #05010f, 0 0 4px #05010f; }
+#stageHint { position: fixed; left: 50%; bottom: max(14px, 9.5vh); transform: translateX(-50%); z-index: 900; display: none; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 0.85rem; pointer-events: none; transition: opacity 0.4s; text-shadow: 0 1px 10px #05010f, 0 0 4px #05010f; }
 html.home3d #stageHint { display: flex; }
 #stageHint.gone { opacity: 0; }
 #stageHint i { width: 20px; height: 32px; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 11px; position: relative; }
@@ -92,11 +89,6 @@ html.home3d #stageHint { display: flex; }
 html[lang="ar"] .l-en, html[lang="en"] .l-ar { display: none; }
 body.v3-modal-open #stageNav, body.v3-overlay-open #stageNav { visibility: hidden; }
 
-@media (min-width: 901px) {
-    .hero.st .badge-ae { top: 88% !important; left: 4% !important; }
-    .hero.st .badge-pr { top: -8% !important; right: 16% !important; }
-    .hero.st .badge-davinci { top: 84% !important; bottom: auto !important; right: 5% !important; }
-}
 @media (max-width: 768px) {
     #stageNav { right: 5px; } #stageNav button span { display: none; } #stageNav button { min-height: 28px; padding: 0 3px; }
     #stageNav i { width: 4px; height: 18px; } #stageNav .on i { height: 26px; }
@@ -120,18 +112,6 @@ html.three-d .inquiry-banner::before, html.three-d .inquiry-banner::after { poin
 html.home3d #world3d { z-index: 25; }
 .showreel-compact-wrapper.st .video-container { box-shadow: none !important; border: 0 !important; border-radius: 22px !important; overflow: hidden; }
 .showreel-compact-wrapper.st .showreel-compact-badge { background: #0f0a2a !important; margin-bottom: 1.6rem !important; box-shadow: none !important; }
-/* numbers: three clips standing on the timeline, each taller than the last */
-.stats-strip.st { width: min(960px, 86vw) !important; display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: clamp(1.4rem, 5vw, 4.6rem) !important; align-items: end !important; background: none !important; border: 0 !important; }
-.stats-strip.st .stat-box { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; margin: 0 !important; padding: 1rem 0.6rem !important; border: 0 !important; border-radius: 20px !important; box-shadow: none !important; backdrop-filter: none !important; background: linear-gradient(180deg, #1a0d3d, #0b0522) !important; }
-.stats-strip.st .stat-box:nth-child(1) { height: clamp(150px, 34vh, 270px); }
-.stats-strip.st .stat-box:nth-child(2) { height: clamp(185px, 42vh, 335px); }
-.stats-strip.st .stat-box:nth-child(3) { height: clamp(220px, 50vh, 400px); }
-.stats-strip.st .stat-box-number { font-size: clamp(1.45rem, 5.6vw, 4.3rem) !important; line-height: 1.2 !important; }
-.stats-strip.st .stat-box-label { font-size: clamp(0.78rem, 1.7vw, 1.35rem) !important; color: #e9e2ff !important; text-align: center; }
-/* companies: one long screen */
-.trusted-container.st { width: min(1040px, 88vw) !important; text-align: center; }
-.trusted-container.st .trusted-header-pill { background: #0f0a2a !important; box-shadow: none !important; margin-bottom: 2.2rem !important; }
-.trusted-container.st .brands-marquee-wrapper { background: linear-gradient(180deg, #160b36, #0a0520) !important; border-radius: 24px !important; padding: clamp(2rem, 7vh, 4.4rem) 0 !important; overflow: hidden !important; margin: 0 !important; }
 .st .brand-item { transition: none !important; }
 /* "will-change: opacity" on a parent silently flattens everything inside it */
 .st .reveal:not(.st-unit), .st.reveal { will-change: transform !important; }
@@ -161,7 +141,6 @@ html.three-d .primary-btn { background: linear-gradient(100deg, #8b2cf5, #3f6bf2
 html.three-d .primary-btn * { color: inherit !important; }
 html.three-d .section-tag { color: var(--accent3d) !important; }
 .glare3d { background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(236, 228, 255, 0.16), rgba(160, 118, 255, 0.05) 38%, transparent 68%); }
-.stats-strip.st .stat-box, .trusted-container.st .brands-marquee-wrapper { background: linear-gradient(180deg, #170f2b, #0b0717) !important; }
 .showreel-compact-wrapper.st .showreel-compact-badge, .trusted-container.st .trusted-header-pill { background: #120c21 !important; border-color: var(--line) !important; }
 .stats-strip.st .stat-box-number { background: linear-gradient(180deg, #fff 25%, #b79bff) !important; -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; filter: none !important; }
 .stats-strip.st .stat-box-label { color: #ddd5f2 !important; }
@@ -191,8 +170,8 @@ html.three-d .author-avatar { box-shadow: none !important; border-width: 1.5px !
 .showreel-compact-badge *[class*="dot"], .trusted-dot { background: var(--accent3d) !important; box-shadow: none !important; }
 /* artwork is a little muted at rest and comes alive under the pointer */
 @media (hover: hover) {
-    html.three-d .bento-card-bg, html.three-d .bento-card-bg-blur { filter: saturate(0.85); transition: filter 0.5s ease, opacity 0.4s ease !important; }
-    html.three-d .bento-card:hover .bento-card-bg, html.three-d .bento-card:hover .bento-card-bg-blur { filter: saturate(1.05); }
+    html.three-d .bento-card-bg { filter: saturate(0.85); transition: filter 0.5s ease, opacity 0.4s ease !important; }
+    html.three-d .bento-card:hover .bento-card-bg { filter: saturate(1.05); }
 }
 /* inside a project page */
 html.three-d .modal-dynamic-waves-canvas { filter: grayscale(1); opacity: 0.35 !important; }
@@ -211,3 +190,63 @@ html.three-d .contact-icon-bubble svg { color: var(--accent3d) !important; filte
     .categories.st:has(.bento-card:hover) .bento-card:not(:hover) { filter: blur(2px) brightness(0.62); }
 }
 html.three-d .role-badge-tag { color: #fff !important; }
+
+/* ---------- Opening scene: portrait beside the words ---------- */
+html.home3d { scrollbar-width: none; } html.home3d::-webkit-scrollbar { display: none; } /* no width jump when a project opens */
+.hero.st { display: grid !important; direction: ltr; grid-template-columns: 0.8fr 1.2fr; grid-template-rows: 1fr auto auto auto 1fr; column-gap: 2.5rem; justify-items: center; padding: 0 !important; width: min(1180px, 92vw) !important; }
+.hero.st > * { grid-column: 2; }
+.hero.st .hero-me { grid-column: 1; grid-row: 1 / span 5; align-self: end; position: relative; width: min(100%, calc(74vh * 0.58)); min-width: 0; }
+.hero-me::before { content: ''; position: absolute; inset: 4% -22% 12%; background: radial-gradient(closest-side, rgba(140, 70, 255, 0.55), rgba(72, 96, 255, 0.16) 58%, transparent); z-index: -1; }
+.hero-me span { display: block; filter: drop-shadow(0 0 1px rgba(190, 150, 255, 0.9)) drop-shadow(0 0 26px rgba(134, 70, 255, 0.45)) contrast(1.03); }
+.hero-me img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 74%, transparent 97%); mask-image: linear-gradient(#000 74%, transparent 97%); }
+.hero.st .hero-title { grid-row: 2; margin: 0 !important; font-size: clamp(2.1rem, 5vw, 4.9rem) !important; line-height: 1.32 !important; text-wrap: balance; white-space: normal !important; }
+html[lang="en"] .hero.st .hero-title { line-height: 1.14 !important; }
+.hero.st .hero-subtitle-badge { grid-row: 3; margin: 1.5rem 0 0 !important; } .hero.st .hero-cta-group { grid-row: 4; margin: 1.8rem 0 0 !important; } html[lang="ar"] .hero.st .hero-cta-group { direction: rtl; }
+.hero.st .hero-floating-elements { grid-column: 1; grid-row: 1 / span 5; position: relative !important; inset: auto !important; width: 100%; height: 100%; }
+.hero.st .badge-ae { top: 62% !important; left: -1% !important; right: auto !important; bottom: auto !important; }
+.hero.st .badge-pr { top: 12% !important; right: 4% !important; left: auto !important; bottom: auto !important; }
+.hero.st .badge-davinci { top: 71% !important; right: -4% !important; left: auto !important; bottom: auto !important; }
+
+/* ---------- Numbers hang in the air, no boxes ---------- */
+.stats-strip.st { width: min(1120px, 90vw) !important; display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 1rem !important; align-items: center !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html.three-d .stats-strip.st .stat-box { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; padding: 1.4rem 0 !important; margin: 0 !important; overflow: visible !important; height: auto !important; text-align: center; }
+.stats-strip.st .stat-box::before, .stats-strip.st .stat-box::after { display: none !important; }
+.stats-strip.st .stat-box-number { font-size: clamp(2.3rem, 9.4vw, 8.4rem) !important; font-weight: 900 !important; line-height: 1.12 !important; letter-spacing: -0.03em;
+    background: linear-gradient(178deg, #fff 22%, #c9b2ff 52%, #8d5bff 82%) !important; -webkit-background-clip: text !important; background-clip: text !important;
+    filter: drop-shadow(0 1px 0 #7a49e8) drop-shadow(0 2px 0 #5a2fc0) drop-shadow(0 14px 34px rgba(124, 58, 237, 0.65)) !important; -webkit-box-reflect: below -0.18em linear-gradient(transparent 58%, rgba(0, 0, 0, 0.2)); }
+.stats-strip.st .stat-box-label { font-size: clamp(0.85rem, 1.9vw, 1.55rem) !important; font-weight: 700; color: #f1ebff !important; margin-top: 0.5rem; position: relative; text-shadow: 0 2px 14px #05020c, 0 0 5px #05020c; }
+
+/* ---------- Companies float free and catch the light ---------- */
+.trusted-container.st { width: min(1320px, 96vw) !important; text-align: center; }
+.trusted-container.st .trusted-header-pill { margin-bottom: 1.4rem !important; }
+.trusted-container.st .brands-marquee-wrapper { background: none !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+.trusted-container.st #brandsMarqueeContainer { padding: 3.4rem 0 6rem !important; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent) !important; mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent) !important; }
+.trusted-container.st .brands-track { gap: clamp(2.4rem, 7vw, 6.4rem) !important; }
+.trusted-container.st .brand-item { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-width: 0 !important; width: auto !important; height: auto !important; }
+.logo3d { position: relative; display: block; -webkit-box-reflect: below 14px linear-gradient(transparent 35%, rgba(0, 0, 0, 0.22)); }
+.trusted-container.st .logo3d img.brand-logo-img { display: block; transition: none !important; height: clamp(38px, 5.4vw, 74px) !important; width: auto !important; max-width: clamp(120px, 17vw, 235px) !important; transform: none !important; opacity: 1 !important; filter: brightness(1.15) drop-shadow(0 0 16px rgba(150, 95, 255, 0.6)) !important; }
+.logo3d i { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, rgba(150, 110, 255, 0.65) 0 38%, #fff 48%, #fff 52%, rgba(110, 140, 255, 0.65) 62% 100%) 130% 0 / 320% 100% no-repeat;
+    -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; animation: logoShine 5s cubic-bezier(0.45, 0, 0.3, 1) infinite; }
+@keyframes logoShine { 0%, 25% { background-position: 130% 0; } 75%, 100% { background-position: -30% 0; } }
+
+/* ---------- Creators card: the sides are a dark, soft backdrop ---------- */
+html.three-d .bento-card .bento-card-bg-blur, html.three-d .bento-card:hover .bento-card-bg-blur { filter: blur(26px) brightness(0.26) saturate(1.1) !important; -webkit-filter: blur(26px) brightness(0.26) saturate(1.1) !important; opacity: 1 !important; }
+
+/* ---------- Opening a project: one soft move ---------- */
+html.three-d .category-modal { transition: opacity 0.5s cubic-bezier(0.33, 0, 0.2, 1), visibility 0s linear 0.5s !important; }
+html.three-d .category-modal.active { transition: opacity 0.6s cubic-bezier(0.33, 0, 0.2, 1) 0.36s, visibility 0s !important; }
+html.three-d .category-modal-backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(6, 3, 14, 0.82) !important; } /* a live blur here is what made it stutter */
+html.three-d .category-modal-dialog { transform: scale(0.9) !important; transition: transform 0.5s cubic-bezier(0.33, 0, 0.2, 1) !important; will-change: transform; }
+html.three-d .category-modal.active .category-modal-dialog { transform: none !important; transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1) 0.36s !important; }
+
+@media (max-width: 768px) {
+    .hero.st { grid-template-columns: 1fr; grid-template-rows: auto; }
+    .hero.st > * { grid-column: 1; }
+    .hero.st .hero-me { grid-row: 1; width: min(62vw, calc(37vh * 0.58)); align-self: end; margin-bottom: -1.6rem; }
+    .hero-me img { -webkit-mask-image: linear-gradient(#000 60%, transparent 96%); mask-image: linear-gradient(#000 60%, transparent 96%); }
+    .hero.st .hero-title { grid-row: 2; font-size: clamp(2rem, 10vw, 3rem) !important; position: relative; } .hero.st .hero-subtitle-badge { grid-row: 3; margin-top: 0.8rem !important; } .hero.st .hero-cta-group { grid-row: 4; margin-top: 1.1rem !important; }
+    .hero.st .hero-floating-elements { grid-row: 1; }
+    .hero.st .badge-ae { left: 6% !important; top: 48% !important; } .hero.st .badge-pr { right: 8% !important; } .hero.st .badge-davinci { right: 5% !important; top: 58% !important; }
+    .stats-strip.st { gap: 0.2rem !important; }
+    .trusted-container.st #brandsMarqueeContainer { padding: 2rem 0 4rem !important; }
+}

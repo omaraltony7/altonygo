@@ -194,16 +194,25 @@ function start() {
     /* The playhead travels with you */
     const playhead = new THREE.Group();
     {
-        const w = LANES * LANE_W + 1;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.05), glow(ACCENT, 1.7));
+        // like an editor's playhead: a handle at one end and a fine line of light that always
+        // lies level in the picture, whatever way the camera looks
+        const w = LANES * LANE_W + 1.5;
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.034), new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color(ACCENT) } },
+            vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+            fragmentShader: 'varying vec2 u; uniform vec3 c; void main(){ gl_FragColor=vec4(mix(c,vec3(1.),.45)*1.5, smoothstep(1.,.45,u.x)); }'
+        }));
+        accents.push([bar.material.uniforms.c.value, 1]);
+        const head = new THREE.Mesh(extrude(roundedPoly([[-0.3, -0.2], [0.1, -0.2], [0.34, 0], [0.1, 0.2], [-0.3, 0.2]], 0.05), 0.07, 0.03, 4), chrome(ACCENT, { metalness: 0.3, roughness: 0.25, emissive: 0x7a38ff, emissiveIntensity: 0.7 }));
+        head.position.x = -w / 2 - 0.3;
         const curtain = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.5), new THREE.ShaderMaterial({
             transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
             vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-            fragmentShader: 'varying vec2 u; void main(){ gl_FragColor=vec4(.50,.30,1., pow(1.-u.y,3.)*.2*smoothstep(0.,.12,u.x)*smoothstep(1.,.88,u.x)); }'
+            fragmentShader: 'varying vec2 u; void main(){ gl_FragColor=vec4(.50,.30,1., pow(1.-u.y,3.)*.09*smoothstep(0.,.12,u.x)*smoothstep(1.,.5,u.x)); }'
         }));
         curtain.position.y = 0.75;
-        playhead.add(bar, curtain);
-        playhead.position.y = FLOOR_Y + 0.75;
+        playhead.add(bar, head, curtain);
+        playhead.position.y = FLOOR_Y + 0.45;
         ground.add(playhead);
     }
 
@@ -249,17 +258,30 @@ function start() {
         g.userData.tick = (t) => { keys.forEach((k, i) => { k.rotation.y = t * 0.9 + i; }); curve.getPointAt(smooth((t * 0.16) % 1), runner.position); };
         place(g, 3, 4.6, -154, 1.15, { sway: 0.15 });
     }
-    // Film reel at the end of the timeline
+    // Closing scene: a graph editor. Keyframes on a curve, each with its bezier handles
     {
-        const face = new THREE.Shape(); face.absarc(0, 0, 2.5, 0, Math.PI * 2);
-        const hole = (x, y, r) => { const h = new THREE.Path(); h.absarc(x, y, r, 0, Math.PI * 2, true); face.holes.push(h); };
-        hole(0, 0, 0.32); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; hole(Math.cos(a) * 1.45, Math.sin(a) * 1.45, 0.62); }
-        const g = new THREE.Group(), reel = new THREE.Group(), geo = extrude(face, 0.12, 0.05);
-        const a = new THREE.Mesh(geo, chrome(INK)), b = new THREE.Mesh(geo, chrome(INK)); a.position.z = 0.5; b.position.z = -0.5;
-        const film = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.8, 80, 1, true), chrome(ACCENT, { metalness: 1, side: THREE.DoubleSide })); film.rotation.x = Math.PI / 2;
-        reel.add(a, b, film); const back = halo(ACCENT, 10, 0.1); back.position.z = -2; g.add(reel, back);
-        g.userData.tick = (t) => { reel.rotation.z = -t * 0.6; };
-        place(g, 8.2, 2.6, -171, 1.1, { base: -0.55 });
+        const g = new THREE.Group();
+        const keysAt = [[-12.6, -3.4], [-9.7, 1.5], [0, 3.5], [9.7, 1.5], [12.6, -3.4]].map(([x, y], i) => new THREE.Vector3(x, y, i % 2 ? 0.6 : 0));
+        const slope = [[0.5, 1.7], [1.8, 2], [3.6, 0], [1.8, -2], [0.5, -1.7]].map(([x, y]) => new THREE.Vector3(x, y, 0));
+        const path = new THREE.CurvePath();
+        for (let i = 0; i < 4; i++) path.add(new THREE.CubicBezierCurve3(keysAt[i], keysAt[i].clone().add(slope[i]), keysAt[i + 1].clone().sub(slope[i + 1]), keysAt[i + 1]));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path.getSpacedPoints(120)), 220, 0.03, 10), glow(ACCENT, 1.2)));
+        const big = extrude(rect(0.95, 0.95, 0.12), 0.16, 0.07), metal = chrome(ACCENT, { metalness: 0.75, roughness: 0.22, emissive: 0x3a1290, emissiveIntensity: 0.5 });
+        const stick = glow(0xcbb8ff, 0.7), knob = new THREE.SphereGeometry(0.13, 20, 14);
+        const keys = keysAt.map((p, i) => {
+            const k = new THREE.Mesh(big, metal); k.position.copy(p); k.rotation.z = Math.PI / 4; g.add(k);
+            for (const side of [-1, 1]) {
+                if ((i === 0 && side < 0) || (i === 4 && side > 0)) continue;
+                const end = p.clone().addScaledVector(slope[i], side * 0.62);
+                const dot = new THREE.Mesh(knob, stick); dot.position.copy(end); g.add(dot);
+                const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, p.distanceTo(end), 8), stick);
+                rod.position.copy(p).lerp(end, 0.5); rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(p).normalize()); g.add(rod);
+            }
+            return k;
+        });
+        const runner = halo(0xe6dcff, 0.9, 0.9); g.add(runner);
+        g.userData.tick = (t) => { keys.forEach((k, i) => { k.rotation.y = Math.sin(t * 0.7 + i * 1.3) * 0.7; }); path.getPointAt(smooth((t * 0.12) % 1), runner.position); };
+        place(g, 0, 2.1, -170, 1, { sway: 0.08 });
     }
     // Loose keyframes drifting everywhere
     const drift = [];
@@ -420,8 +442,8 @@ function start() {
         ray.ray.at(7.5, cursorLight.position);
 
         // clips: rise under the pointer, light up as the playhead crosses them
-        const pz = z - 8.5;
-        playZ.value = pz; wave.value = t; playhead.position.z = pz;
+        const pz = z - 10.4;
+        playZ.value = pz; wave.value = t; playhead.rotation.y = cam.yaw; playhead.position.x = cam.x - Math.sin(cam.yaw) * 10.4; playhead.position.z = z - Math.cos(cam.yaw) * 10.4;
         for (let i = 0; i < clips.length; i++) {
             const c = clips[i];
             if (c.done && (c.z > z + 14 || c.z < z - 70)) continue;

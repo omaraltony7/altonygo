@@ -24,6 +24,11 @@ const cam = { x: 0, y: BASE_Y, z: 7, yaw: 0, pitch: 0, roll: 0, fov: 55, elev: 0
 const stage = window.stage3d = { cam, onFrame: null, onResize: null, D0, GAP, count: 6 };
 
 /* ---------- Build the stops out of the existing sections ---------- */
+// The portrait stands in the opening scene, pointing at the headline
+const me = document.createElement('div');
+me.className = 'hero-me';
+me.innerHTML = '<span><img src="images and videos/altony-cutout.webp" alt="Omar Altony" width="660" height="1140" fetchpriority="high" decoding="async"></span>';
+$('.hero').prepend(me);
 const numbers = $('#stats-counter-strip'), brands = $('.trusted-container');
 
 const finale = document.createElement('div');          // closing stop: call to action + footer
@@ -32,10 +37,10 @@ finale.append(cta, foot);
 home.append(finale);
 
 const defs = [
-    { el: $('.hero'), ar: 'البداية', en: 'Start', x: 0, yaw: 0, units: [['.hero-title', 30], ['.hero-subtitle-badge', 50], ['.hero-cta-group', 20], ['.hero-floating-elements', 80]] },
+    { el: $('.hero'), ar: 'البداية', en: 'Start', x: 0, yaw: 0, units: [['.hero-me', 60], ['.hero-title', 30], ['.hero-subtitle-badge', 50], ['.hero-cta-group', 20], ['.hero-floating-elements', 80]] },
     { el: $('#showreel-section'), ar: 'الشوريل', en: 'Showreel', x: -2.4, yaw: 0.26, units: [['.showreel-compact-badge', 0], ['.video-container', 0]], solid: 'door', size: 0.86 },
-    { el: numbers, ar: 'الأرقام', en: 'Numbers', x: 2.4, yaw: -0.26, units: [['.stat-box', 0]], solid: 'sink', size: 0.76 },
-    { el: brands, ar: 'الشركات', en: 'Brands', x: -2.4, yaw: 0.26, units: [['.trusted-header-pill', 0], ['.brands-marquee-wrapper', 0]], solid: 'door', size: 0.8 },
+    { el: numbers, ar: 'الأرقام', en: 'Numbers', x: 2.4, yaw: -0.26, units: [['.stat-box', 40]], float: 9, size: 0.86 },
+    { el: brands, ar: 'الشركات', en: 'Brands', x: -2.4, yaw: 0.26, units: [['.trusted-header-pill', 20], ['.brands-marquee-wrapper', 40]] },
     { el: $('#work-section'), ar: 'المشاريع', en: 'Projects', x: 0, yaw: 0, units: [['.section-header', 50], ['.bento-card', 20]], curve: true, size: 0.9 },
     { el: $('.testimonials'), ar: 'الآراء', en: 'Reviews', x: -2.4, yaw: 0.26, units: [['.section-header', 20]] },
     { el: finale, ar: 'تواصل', en: 'Contact', x: 0, yaw: 0, units: [['.inquiry-banner', 60], ['footer', 20]] }
@@ -54,7 +59,7 @@ const stops = defs.map((d, i) => {
     const s = { ...d, i, z: -D0 - i * GAP, s: 1, fit: 1, first: 0, last: 0, pan: 0, shown: null, list: [] };
     d.units.forEach(([sel, z]) => $$(sel, d.el).forEach((el) => {
         el.classList.add('st-unit');
-        const u = { el, z, dx: 0, dy: 0, far: 0.4 + rnd() * 0.9, spin: rnd() - 0.5, rx: 0, ry: 0, tx: 0, ty: 0, lift: 0, hover: false, was: '', card: el.matches('.stat-box, .bento-card, .video-container, .inquiry-banner'), layers: $$('.bento-card-bg, .bento-top-row, .bento-bottom-group', el), glare: null };
+        const u = { el, z, dx: 0, dy: 0, far: 0.4 + rnd() * 0.9, spin: rnd() - 0.5, rx: 0, ry: 0, tx: 0, ty: 0, lift: 0, hover: false, was: '', card: el.matches('.bento-card, .video-container, .inquiry-banner'), layers: $$('.bento-card-bg, .bento-top-row, .bento-bottom-group', el), glare: null };
         if (u.card) { u.glare = document.createElement('span'); u.glare.className = 'glare3d'; u.glare.setAttribute('aria-hidden', 'true'); el.append(u.glare); }
         s.list.push(u); units.set(el, u);
         if (d.solid || u.card) bodies.push({ el, s, u, solid: !!d.solid, kind: el.matches('.video-container') ? 'screen' : el.matches('.stat-box') ? 'tower' : el.matches('.brands-marquee-wrapper') ? 'wall' : 'slab', n: s.list.length - 1, x: 0, y: 0, w: 1, h: 1, ops: [], alpha: 1 });
@@ -199,18 +204,21 @@ document.addEventListener('click', (e) => {
     if (e.target.closest('#exploreWorkBtn')) { e.preventDefault(); e.stopPropagation(); glideTo(stops[WORK].first); }
 }, true);
 
-/* ---------- Diving into a project ---------- */
-const dive = { t: 0, on: false, pose: null };
+/* ---------- Diving into a project ----------
+   One continuous move: the camera eases toward the card while the project page fades in over it,
+   and the same move backwards on closing. */
+const dive = { k: 0, t: 0, on: false, pose: null, card: null };
 home.addEventListener('click', (e) => {
     const card = e.target.closest('.bento-card'); if (!card || !e.isTrusted) return;
     e.stopPropagation(); e.preventDefault();
     if (dive.on) return;
     const s = stops[WORK], o = offset(card, s.el), R = rot(s.Yaw, s.Pitch, 0);
     const lx = (o.x + card.offsetWidth / 2 - s.w / 2) * s.s, ly = -(o.y + card.offsetHeight / 2 - s.h / 2) * s.s;
-    const d = D0 * 0.24;
+    const d = D0 * 0.4;
     dive.pose = { x: s.X + R[0] * lx + R[1] * ly + R[2] * d, y: s.Y + R[3] * lx + R[4] * ly + R[5] * d, z: s.z + R[6] * lx + R[7] * ly + R[8] * d };
-    dive.on = true;
-    setTimeout(() => card.click(), 480); // untrusted click: goes straight to the site's own handler
+    dive.on = true; dive.card = card;
+    // build the project page first (it can hold the browser for a moment), then move: CSS fades it in later
+    card.click(); last = 0; // untrusted click: goes straight to the site's own handler
     setTimeout(() => { if (!modalOpen()) dive.on = false; }, 1200);
 }, true);
 const modalOpen = () => document.body.classList.contains('v3-modal-open');
@@ -274,7 +282,8 @@ function update(dt) {
         const m = Math.max(1, root.scrollHeight - vh);
         p = { x: 0, y: BASE_Y, z: lerp(-30, -120, scrollY / m), yaw: 0, pitch: tilt0, elev: 0, lean: 0 };
     }
-    dive.t += ((dive.on ? 1 : 0) - dive.t) * (1 - Math.exp(-dt * (dive.on ? 7 : 4.5)));
+    dive.k = clamp(dive.k + (dive.on ? dt / 1.05 : -dt / 0.9));
+    dive.t = dive.k * dive.k * dive.k * (dive.k * (dive.k * 6 - 15) + 10); // starts and stops without a jerk
     if (dive.pose && dive.t > 0.002) { p.x = lerp(p.x, dive.pose.x, dive.t); p.y = lerp(p.y, dive.pose.y, dive.t); p.z = lerp(p.z, dive.pose.z, dive.t); }
 
     const idleX = Math.sin(now * 0.42) * (portrait ? 0.28 : 0.16), idleY = Math.sin(now * 0.31) * (portrait ? 0.35 : 0.12); // the camera breathes even without a mouse
@@ -284,7 +293,7 @@ function update(dt) {
     cam.speed = lerp(cam.speed, (nz - cam.z) / Math.max(dt, 0.001), 0.15);
     cam.x = lerp(cam.x, p.x + cam.mx * 1.25 * sway * calm, ease); cam.y = lerp(cam.y, p.y + cam.my * 0.6 * sway * calm, ease); cam.z = nz;
     cam.yaw = lerp(cam.yaw, p.yaw + cam.mx * 0.045 * sway * calm, ease); cam.pitch = lerp(cam.pitch, p.pitch - cam.my * 0.018 * sway * calm, ease);
-    cam.roll = -p.lean + dive.t * 0.05; cam.elev = lerp(cam.elev, p.elev, ease);
+    cam.roll = -p.lean; cam.elev = lerp(cam.elev, p.elev, ease);
     const wide = (portrait ? 68 : 55) + clamp(Math.abs(cam.speed) * 0.28, 0, 13) * calm;
     cam.fov = lerp(cam.fov, wide, 0.2);
 
@@ -332,6 +341,10 @@ function place(dt) {
                 ax = u.rx * 0.5; ay = u.ry * 0.5 + door * side * -62;
             } else {
                 x = u.dx * e * (out ? 620 : 340); y = u.dy * e * (out ? 380 : 220); z = u.z * (portrait ? 0.2 : 1) + cx * cx * 22 + u.lift * 46 + e * u.far * (out ? 260 : -620);
+                if (s.float && !e) { // hangs in the air
+                    const w = now * 0.8 + s.list.indexOf(u) * 1.9;
+                    y += Math.sin(w) * s.float; z += Math.cos(w * 0.7) * s.float;
+                }
                 ax = u.rx - u.dy * e * 45; ay = u.ry - cx * 6 * (1 - u.lift) + u.dx * e * 60; az = u.spin * e * 26;
             }
             u.ops = [['t', x, y, z], ['r', ax, ay, az]];
@@ -340,7 +353,8 @@ function place(dt) {
                 u.was = v; set(u.el, 'transform', v);
                 u.layers.forEach((l) => set(l, 'transform', l.classList.contains('bento-card-bg') ? `translate3d(${(-u.ry * 0.9).toFixed(1)}px,${(u.rx * 0.9).toFixed(1)}px,0) scale(${(1 + u.lift * 0.07).toFixed(3)})` : `translate3d(${(u.ry * 0.75).toFixed(1)}px,${(-u.rx * 0.75).toFixed(1)}px,0)`));
             }
-            set(u.el, 'opacity', alpha.toFixed(3));
+            // while diving, everything but the chosen project steps aside
+            set(u.el, 'opacity', (s.i === WORK && dive.t && u.el !== dive.card ? alpha * (1 - dive.t) : alpha).toFixed(3));
             if (soft !== u.soft) { u.soft = soft; u.el.style.filter = soft ? `blur(${soft}px)` : ''; }
             if (u.glare) u.glare.style.opacity = u.lift.toFixed(2);
         }
