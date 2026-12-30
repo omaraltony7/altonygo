@@ -24,9 +24,7 @@ const cam = { x: 0, y: BASE_Y, z: 7, yaw: 0, pitch: 0, roll: 0, fov: 55, elev: 0
 const stage = window.stage3d = { cam, onFrame: null, onResize: null, D0, GAP, count: 6 };
 
 /* ---------- Build the stops out of the existing sections ---------- */
-const wrap = document.createElement('div');            // numbers + brands share one stop
-$('#stats-counter-strip').before(wrap);
-wrap.append($('#stats-counter-strip'), $('.trusted-container'));
+const numbers = $('#stats-counter-strip'), brands = $('.trusted-container');
 
 const finale = document.createElement('div');          // closing stop: call to action + footer
 const cta = $('.inquiry-banner').cloneNode(true), foot = $('body > footer').cloneNode(true);
@@ -35,13 +33,20 @@ home.append(finale);
 
 const defs = [
     { el: $('.hero'), ar: 'البداية', en: 'Start', x: 0, yaw: 0, units: [['.hero-title', 70], ['.hero-subtitle-badge', 130], ['.hero-cta-group', 40], ['.hero-floating-elements', 190]] },
-    { el: $('#showreel-section'), ar: 'الشوريل', en: 'Showreel', x: -5, yaw: 0.34, units: [['.showreel-compact-badge', 90], ['.video-container', 20]] },
-    { el: wrap, ar: 'الأرقام', en: 'Numbers', x: 5, yaw: -0.34, units: [['.stat-box', 60], ['.trusted-header-pill', 20], ['.brands-marquee-wrapper', 14]] },
-    { el: $('#work-section'), ar: 'المشاريع', en: 'Projects', x: 0, yaw: 0, units: [['.section-header', 50], ['.bento-card', 30]], curve: true },
+    { el: $('#showreel-section'), ar: 'الشوريل', en: 'Showreel', x: -5, yaw: 0.34, units: [['.showreel-compact-badge', 0], ['.video-container', 0]], solid: 'door', size: 0.76 },
+    { el: numbers, ar: 'الأرقام', en: 'Numbers', x: 5, yaw: -0.34, units: [['.stat-box', 0]], solid: 'sink', size: 0.76 },
+    { el: brands, ar: 'الشركات', en: 'Brands', x: -5, yaw: 0.34, units: [['.trusted-header-pill', 0], ['.brands-marquee-wrapper', 0]], solid: 'door', size: 0.8 },
+    { el: $('#work-section'), ar: 'المشاريع', en: 'Projects', x: 0, yaw: 0, units: [['.section-header', 50], ['.bento-card', 20]], curve: true, size: 0.9 },
     { el: $('.testimonials'), ar: 'الآراء', en: 'Reviews', x: -5, yaw: 0.34, units: [['.section-header', 40]] },
     { el: finale, ar: 'تواصل', en: 'Contact', x: 0, yaw: 0, units: [['.inquiry-banner', 60], ['footer', 20]] }
 ];
 
+const WORK = defs.findIndex((d) => d.curve), REVIEWS = WORK + 1;
+stage.count = defs.length;
+/* Physical bodies: world.js builds a thick 3D object for each of these and keeps it glued to the
+   page element. In "solid" stops the element is seen through a window cut in the 3D picture, so
+   the scene can pass in front of it. */
+const bodies = stage.bodies = [];
 let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const units = new Map();
 const stops = defs.map((d, i) => {
@@ -52,6 +57,7 @@ const stops = defs.map((d, i) => {
         const u = { el, z, dx: 0, dy: 0, far: 0.4 + rnd() * 0.9, spin: rnd() - 0.5, rx: 0, ry: 0, tx: 0, ty: 0, lift: 0, hover: false, was: '', card: el.matches('.stat-box, .bento-card, .video-container, .inquiry-banner'), layers: $$('.bento-card-bg, .bento-top-row, .bento-bottom-group', el), glare: null };
         if (u.card) { u.glare = document.createElement('span'); u.glare.className = 'glare3d'; u.glare.setAttribute('aria-hidden', 'true'); el.append(u.glare); }
         s.list.push(u); units.set(el, u);
+        if (d.solid || u.card) bodies.push({ el, s, u, solid: !!d.solid, kind: el.matches('.video-container') ? 'screen' : el.matches('.stat-box') ? 'tower' : el.matches('.brands-marquee-wrapper') ? 'wall' : 'slab', n: s.list.length - 1, x: 0, y: 0, w: 1, h: 1, ops: [], alpha: 1 });
     }));
     return s;
 });
@@ -71,6 +77,7 @@ const ring = (() => {
     addEventListener('pointermove', (e) => { if (r.drag) { r.target = r.drag.a + (e.clientX - r.drag.x) * 0.22; } }, { passive: true });
     const end = () => { if (r.drag) { r.target = Math.round(r.target / r.step) * r.step; r.drag = null; r.next = 4; } };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    r.bodies = items.map((el, n) => { const b = { el, s: stops[REVIEWS], solid: false, kind: 'slab', n, x: 0, y: 0, w: 1, h: 1, ops: [], alpha: 1 }; bodies.push(b); return b; });
     items.forEach((el, i) => el.addEventListener('click', () => { // bring a side comment to the front
         let want = -i * r.step; while (want - r.target > 180) want -= 360; while (want - r.target < -180) want += 360;
         r.target = want; r.next = 5;
@@ -113,20 +120,23 @@ function measure() {
     poses.length = 0;
     stops.forEach((s) => {
         const w = s.el.offsetWidth || 1, h = s.el.offsetHeight || 1;
-        const fw = Math.min(1, availW / w), tall = h * fw > availH * 1.45;
-        s.fit = tall ? fw : Math.min(fw, availH / h);
+        const fw = Math.min(1, availW / w * (s.size && !portrait ? s.size / 0.9 * 1.1 : 1)), tall = h * fw > availH * 1.45;
+        s.fit = tall ? fw : Math.min(fw, availH / h * (s.size || 1));
         s.s = px * s.fit; s.w = w; s.h = h;
         const H = h * s.fit;
         s.pan = tall ? (H - availH) * px : 0;
         const n = tall ? Math.ceil((H - availH) / (availH * 0.8)) + 1 : 1;
-        s.X = s.x * k; s.Yaw = s.yaw * (portrait ? 0.7 : 1); s.Pitch = tilt0;
+        s.X = s.x * k; s.Yaw = s.yaw * (portrait ? 0.6 : 1);
+        // solid things stand upright on the timeline and are seen a little from the side and from above
+        s.Pitch = s.solid ? 0 : tilt0;
+        const camYaw = s.solid ? s.Yaw * 0.42 : s.Yaw, camPitch = s.solid ? (portrait ? -0.2 : -0.1) : tilt0;
         // the menu covers the top of the screen: sit a little lower than center
         s.Y = BASE_Y - 26 * px + s.pan / 2;
         s.first = poses.length;
         for (let j = 0; j < n; j++) {
             const up = 26 * px - s.pan / 2 + (n > 1 ? s.pan * (1 - j / (n - 1)) : 0), U = rot(s.Yaw, s.Pitch, 0); // slide along the panel, which leans back
-            const nx = Math.sin(s.Yaw) * Math.cos(s.Pitch), ny = -Math.sin(s.Pitch), nz = Math.cos(s.Yaw) * Math.cos(s.Pitch);
-            poses.push({ x: s.X + U[1] * up + nx * D0, y: s.Y + U[4] * up + ny * D0, z: s.z + U[7] * up + nz * D0, yaw: s.Yaw, pitch: s.Pitch, elev: s.Y + U[4] * up - BASE_Y });
+            const nx = Math.sin(camYaw) * Math.cos(camPitch), ny = -Math.sin(camPitch), nz = Math.cos(camYaw) * Math.cos(camPitch);
+            poses.push({ x: s.X + U[1] * up + nx * D0, y: s.Y + U[4] * up + ny * D0, z: s.z + U[7] * up + nz * D0, yaw: camYaw, pitch: camPitch, elev: s.solid ? 0 : s.Y + U[4] * up - BASE_Y });
         }
         s.last = poses.length - 1;
         s.list.forEach((u) => {
@@ -135,6 +145,13 @@ function measure() {
             u.dy = clamp((o.y + u.el.offsetHeight / 2 - h / 2) / (h / 2), -1, 1);
         });
     });
+    bodies.forEach((b) => {
+        const el = b.u ? b.el : ring.slider, o = offset(el, b.s.el);
+        b.x = o.x + el.offsetWidth / 2 - b.s.w / 2; b.y = o.y + el.offsetHeight / 2 - b.s.h / 2;
+        b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
+        b.r = Math.min(parseFloat(getComputedStyle(b.u ? b.el : b.el.querySelector('.chat-bubble') || b.el).borderTopLeftRadius) || 0, b.h / 2);
+    });
+    stage.version = (stage.version || 0) + 1;
     total = poses.length;
     track.style.height = isHome() ? (total - 1) * STEP + vh + 'px' : '0px';
     ring.R = Math.round((ring.items[0].offsetWidth + 40) / 2 / Math.tan(Math.PI / ring.items.length) * (portrait ? 1.12 : 1.6));
@@ -179,7 +196,7 @@ home.addEventListener('focusin', (e) => {
     const s = stops[st.dataset.stop]; if (cur < s.first || cur > s.last) glideTo(s.first);
 });
 document.addEventListener('click', (e) => {
-    if (e.target.closest('#exploreWorkBtn')) { e.preventDefault(); e.stopPropagation(); glideTo(stops[3].first); }
+    if (e.target.closest('#exploreWorkBtn')) { e.preventDefault(); e.stopPropagation(); glideTo(stops[WORK].first); }
 }, true);
 
 /* ---------- Diving into a project ---------- */
@@ -188,7 +205,7 @@ home.addEventListener('click', (e) => {
     const card = e.target.closest('.bento-card'); if (!card || !e.isTrusted) return;
     e.stopPropagation(); e.preventDefault();
     if (dive.on) return;
-    const s = stops[3], o = offset(card, s.el), R = rot(s.Yaw, s.Pitch, 0);
+    const s = stops[WORK], o = offset(card, s.el), R = rot(s.Yaw, s.Pitch, 0);
     const lx = (o.x + card.offsetWidth / 2 - s.w / 2) * s.s, ly = -(o.y + card.offsetHeight / 2 - s.h / 2) * s.s;
     const d = D0 * 0.24;
     dive.pose = { x: s.X + R[0] * lx + R[1] * ly + R[2] * d, y: s.Y + R[3] * lx + R[4] * ly + R[5] * d, z: s.z + R[6] * lx + R[7] * ly + R[8] * d };
@@ -284,15 +301,16 @@ function place(dt) {
         // section center in camera space (Rcᵀ · d)
         const tx = Rc[0] * dx + Rc[3] * dy + Rc[6] * dz, ty = Rc[1] * dx + Rc[4] * dy + Rc[7] * dz, tz = Rc[2] * dx + Rc[5] * dy + Rc[8] * dz;
         const depth = -tz, dist = su < s.first ? s.first - su : su > s.last ? su - s.last : 0;
-        const alpha = (dive.t > 0.02 && s.i === 3 ? 1 : clamp((depth - 2.2) / 4.5)) * (1 - clamp((depth - 14) / 15));
-        const show = alpha > 0.01 && dist < 1;
-        if (show !== s.shown) { s.shown = show; s.el.classList.toggle('st-on', show); if (!show) quiet(s.el); }
-        if (!show) continue;
+        const alpha = s.solid ? 1 : (dive.t > 0.02 && s.i === WORK ? 1 : clamp((depth - 2.2) / 4.5)) * (1 - clamp((depth - 14) / 15));
+        const show = s.solid ? depth > 1.2 && depth < 58 && dist < 2 : alpha > 0.01 && dist < 1;
+        const near = dist < 0.6; if (near !== s.near) { s.near = near; if (!near) quiet(s.el); }
+        if (show !== s.shown) { s.shown = show; s.el.classList.toggle('st-on', show); }
+        if (!show) { if (s.live) { s.live = false; s.el.classList.remove('st-live'); } continue; }
 
         const Ro = rot(s.Yaw, s.Pitch, 0), A = [];
         for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) A.push((Rc[r] * Ro[c] + Rc[r + 3] * Ro[c + 3] + Rc[r + 6] * Ro[c + 6]) * s.fit);
         set(s.el, 'transform', `translate(-50%,-50%) perspective(${P.toFixed(2)}px) translateZ(${P.toFixed(2)}px) matrix3d(${f(A[0])},${f(-A[3])},${f(A[6])},0,${f(-A[1])},${f(A[4])},${f(-A[7])},0,${f(A[2])},${f(-A[5])},${f(A[8])},0,${f(tx / PX)},${f(-ty / PX)},${f(tz / PX)},1)`);
-        set(s.el, 'z-index', String(20 - s.i));
+        set(s.el, 'z-index', String(20 - s.i + (s.solid ? 0 : 30))); // the 3D canvas sits at 25: solid stops are behind its window
         const live = s.i === active && !dive.on; if (live !== s.live) { s.live = live; s.el.classList.toggle('st-live', live); }
 
         // sections come together out of flying pieces, and open up again as the camera passes through
@@ -302,8 +320,20 @@ function place(dt) {
         for (const u of s.list) {
             u.rx += (u.tx - u.rx) * 0.14; u.ry += (u.ty - u.ry) * 0.14; u.lift += ((u.hover ? 1 : 0) - u.lift) * 0.14;
             const cx = s.curve && !portrait ? u.dx : 0;
-            const x = u.dx * e * (out ? 620 : 340), y = u.dy * e * (out ? 380 : 220), z = u.z * (portrait ? 0.2 : 1) + cx * cx * 70 + u.lift * 46 + e * u.far * (out ? 260 : -620);
-            const v = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${(u.rx - u.dy * e * 45).toFixed(2)}deg) rotateY(${(u.ry - cx * 13 * (1 - u.lift) + u.dx * e * 60).toFixed(2)}deg) rotateZ(${(u.spin * e * 26).toFixed(2)}deg)`;
+            let x, y, z, ax, ay, az = 0;
+            if (s.solid) {
+                // real objects: numbers grow out of the timeline, screens stand there and swing aside like a door
+                const go = out ? smooth(clamp(dist / 0.36)) : 0, side = Math.sign(s.x);
+                const rise = !out && s.solid === 'sink' ? smooth(clamp((dist - 0.12 - Math.abs(u.dx + 0.8) * 0.09) / 0.42)) : 0;
+                const door = s.solid === 'door' ? go : 0, sink = s.solid === 'sink' ? go : 0;
+                x = door * side * s.w * 1.25; y = (rise + sink) * (s.h + 420); z = u.lift * 26 + door * 160;
+                ax = u.rx * 0.5; ay = u.ry * 0.5 + door * side * -62;
+            } else {
+                x = u.dx * e * (out ? 620 : 340); y = u.dy * e * (out ? 380 : 220); z = u.z * (portrait ? 0.2 : 1) + cx * cx * 50 + u.lift * 46 + e * u.far * (out ? 260 : -620);
+                ax = u.rx - u.dy * e * 45; ay = u.ry - cx * 13 * (1 - u.lift) + u.dx * e * 60; az = u.spin * e * 26;
+            }
+            u.ops = [['t', x, y, z], ['r', ax, ay, az]];
+            const v = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${ax.toFixed(2)}deg) rotateY(${ay.toFixed(2)}deg) rotateZ(${az.toFixed(2)}deg)`;
             if (v !== u.was) {
                 u.was = v; set(u.el, 'transform', v);
                 u.layers.forEach((l) => set(l, 'transform', l.classList.contains('bento-card-bg') ? `translate3d(${(-u.ry * 0.9).toFixed(1)}px,${(u.rx * 0.9).toFixed(1)}px,0) scale(${(1 + u.lift * 0.07).toFixed(3)})` : `translate3d(${(u.ry * 0.75).toFixed(1)}px,${(-u.rx * 0.75).toFixed(1)}px,0)`));
@@ -311,7 +341,8 @@ function place(dt) {
             set(u.el, 'opacity', alpha.toFixed(3));
             if (u.glare) u.glare.style.opacity = u.lift.toFixed(2);
         }
-        if (s.i === 4) turnRing(dt, alpha, e);
+        s.alpha = alpha;
+        if (s.i === REVIEWS) turnRing(dt, alpha, e);
     }
 
     if (active !== sectionShown) {
@@ -335,7 +366,10 @@ function turnRing(dt, alpha, e) {
         const a = i * ring.step, facing = Math.cos((a + ring.a) * Math.PI / 180); // 1 = front
         const turned = ((a + ring.a + 180) % 360 + 360) % 360 - 180; // side cards still look toward the visitor
         set(el, 'transform', `translate(-50%,-50%) rotateY(${a}deg) translateZ(${(ring.R * (1 + e * 1.2)).toFixed(0)}px) rotateY(${(-turned * 0.62).toFixed(2)}deg)`);
-        set(el, 'opacity', (alpha * clamp(0.32 + facing * 0.9, 0.12, 1)).toFixed(3));
+        const o = alpha * clamp(0.32 + facing * 0.9, 0.12, 1), b = ring.bodies[i];
+        set(el, 'opacity', o.toFixed(3));
+        b.alpha = o;
+        b.ops = [['t', 0, 0, -ring.R], ['r', -5 + cam.my * 4, ring.a + e * 140, 0], ['r', 0, a, 0], ['t', 0, 0, ring.R * (1 + e * 1.2)], ['r', 0, -turned * 0.62, 0]];
         el.classList.toggle('front', facing > 0.9);
     });
 }

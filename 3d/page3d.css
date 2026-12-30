@@ -39,13 +39,6 @@ html.home3d main { padding: 0 !important; margin: 0 !important; max-width: none 
 .hero.st .hero-cta-group { margin-top: 1.6rem; }
 /* stop 2: showreel */
 .showreel-compact-wrapper.st { width: min(1040px, 94vw) !important; }
-/* stop 3: numbers + brands (the wrapper made by stage.js) */
-.st:has(> .stats-strip) { width: min(1040px, 94vw) !important; }
-.st:has(> .stats-strip) > *, .st:has(> .stats-strip) .stats-strip { transform-style: preserve-3d; margin-inline: auto !important; }
-.st .stats-strip { margin-bottom: 3.4rem !important; max-width: 100% !important; width: 100% !important; }
-.st .trusted-container { margin: 0 !important; width: 100% !important; text-align: center; }
-.st .brands-marquee-wrapper { background: linear-gradient(180deg, transparent, rgba(8, 3, 24, 0.8) 26%, rgba(8, 3, 24, 0.8) 74%, transparent); padding: 1.6rem 0; }
-.st .brand-item { transition: none !important; }
 /* stop 4: projects, same bento design on a curved wall */
 .categories.st { width: min(1180px, 94vw) !important; }
 .categories.st .section-header { margin-bottom: 1.4rem !important; }
@@ -122,3 +115,23 @@ html.three-d .inquiry-banner::before, html.three-d .inquiry-banner::after { poin
 .st, .st * { pointer-events: none; }
 .st.st-live .st-unit, .st.st-live .st-unit *, .st.st-live .testimonials-marquee-wrapper, .st.st-live .chat-message, .st.st-live .chat-message * { pointer-events: auto; }
 .st.st-live .glare3d, .st.st-live .hero-floating-elements, .st.st-live .hero-floating-elements * { pointer-events: none; }
+
+/* ---------- Solid stops: seen through windows cut in the 3D picture ---------- */
+html.home3d #world3d { z-index: 25; }
+.showreel-compact-wrapper.st .video-container { box-shadow: none !important; border: 0 !important; border-radius: 22px !important; overflow: hidden; }
+.showreel-compact-wrapper.st .showreel-compact-badge { background: #0f0a2a !important; margin-bottom: 1.6rem !important; box-shadow: none !important; }
+/* numbers: three clips standing on the timeline, each taller than the last */
+.stats-strip.st { width: min(960px, 86vw) !important; display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: clamp(1.4rem, 5vw, 4.6rem) !important; align-items: end !important; background: none !important; border: 0 !important; }
+.stats-strip.st .stat-box { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; margin: 0 !important; padding: 1rem 0.6rem !important; border: 0 !important; border-radius: 20px !important; box-shadow: none !important; backdrop-filter: none !important; background: linear-gradient(180deg, #1a0d3d, #0b0522) !important; }
+.stats-strip.st .stat-box:nth-child(1) { height: clamp(150px, 34vh, 270px); }
+.stats-strip.st .stat-box:nth-child(2) { height: clamp(185px, 42vh, 335px); }
+.stats-strip.st .stat-box:nth-child(3) { height: clamp(220px, 50vh, 400px); }
+.stats-strip.st .stat-box-number { font-size: clamp(1.45rem, 5.6vw, 4.3rem) !important; line-height: 1.2 !important; }
+.stats-strip.st .stat-box-label { font-size: clamp(0.78rem, 1.7vw, 1.35rem) !important; color: #e9e2ff !important; text-align: center; }
+/* companies: one long screen */
+.trusted-container.st { width: min(1040px, 88vw) !important; text-align: center; }
+.trusted-container.st .trusted-header-pill { background: #0f0a2a !important; box-shadow: none !important; margin-bottom: 2.2rem !important; }
+.trusted-container.st .brands-marquee-wrapper { background: linear-gradient(180deg, #160b36, #0a0520) !important; border-radius: 24px !important; padding: clamp(2rem, 7vh, 4.4rem) 0 !important; overflow: hidden !important; margin: 0 !important; }
+.st .brand-item { transition: none !important; }
+/* "will-change: opacity" on a parent silently flattens everything inside it */
+.st .reveal:not(.st-unit), .st.reveal { will-change: transform !important; }

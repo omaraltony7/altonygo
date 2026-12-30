@@ -22,7 +22,7 @@ const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147
 
 let renderer;
 try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 } catch (e) {
     document.documentElement.classList.remove('three-d'); // back to the flat background
 }
@@ -237,7 +237,7 @@ function start() {
         loader.load('images and videos/' + file, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; });
         const screen = new THREE.Mesh(geo, mat); screen.position.z = 0.15;
         g.add(screen);
-        place(g, side * (i < 2 ? 18 : 10.5), (i < 2 ? 4.5 : 2) + (i % 3) * 0.8, [-22, -29, -48, -55, -101, -107][i], 1, { base: -side * 0.55 });
+        place(g, side * (i < 2 ? 18 : 10.5), (i < 2 ? 4.5 : 2) + (i % 3) * 0.8, [-22, -29, -52, -76, -127, -133][i], 1, { base: -side * 0.55 });
     });
     // Graph-editor curve with keyframes (easing)
     {
@@ -249,7 +249,7 @@ function start() {
         const keys = [0, 2, 3, 5, 6].map((i) => { const m = new THREE.Mesh(kf, gold); m.position.copy(pts[i]); m.rotation.z = Math.PI / 4; g.add(m); return m; });
         const runner = halo(0xffffff, 1.5, 0.95); g.add(runner);
         g.userData.tick = (t) => { keys.forEach((k, i) => { k.rotation.y = t * 0.9 + i; }); curve.getPointAt(smooth((t * 0.16) % 1), runner.position); };
-        place(g, 3, 4.6, -128, 1.15, { sway: 0.15 });
+        place(g, 3, 4.6, -154, 1.15, { sway: 0.15 });
     }
     // Film reel at the end of the timeline
     {
@@ -261,7 +261,7 @@ function start() {
         const film = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.8, 80, 1, true), chrome(0x140b2a, { side: THREE.DoubleSide })); film.rotation.x = Math.PI / 2;
         reel.add(a, b, film); const back = halo(0xf5a524, 11, 0.3); back.position.z = -2; g.add(reel, back);
         g.userData.tick = (t) => { reel.rotation.z = -t * 0.6; };
-        place(g, 8.2, 2.6, -145, 1.1, { base: -0.55 });
+        place(g, 8.2, 2.6, -171, 1.1, { base: -0.55 });
     }
     // Loose keyframes drifting everywhere
     const drift = [];
@@ -270,7 +270,10 @@ function start() {
         const cols = [0xf5a524, 0xa855f7, 0x38bdf8, 0xd946ef].map((c) => new THREE.Color(c));
         for (let i = 0; i < driftMesh.count; i++) {
             const side = rnd() > 0.5 ? 1 : -1;
-            drift.push({ x: side * (2.5 + rnd() * 10), y: -1 + rnd() * 8, z: -5 - rnd() * 150, s: 0.4 + rnd() * 1.1, p: rnd() * 6, r: 0.3 + rnd() });
+            drift.push({ x: side * (2.5 + rnd() * 10), y: -1 + rnd() * 8, z: -5 - rnd() * 176, s: 0.4 + rnd() * 1.1, p: rnd() * 6, r: 0.3 + rnd() });
+            // nothing floats between the visitor and something they are reading
+            const d = drift[i], n = Math.round((-d.z - stage.D0) / stage.GAP), front = d.z + stage.D0 + n * stage.GAP;
+            if (n > 0 && front > -3 && Math.abs(d.x) < 11) d.x += side * 9;
             driftMesh.setColorAt(i, cols[i % cols.length]);
         }
         driftMesh.frustumCulled = false;
@@ -284,6 +287,72 @@ function start() {
         const dust = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex, size: 0.13, color: 0xc4b5fd, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
         dust.frustumCulled = false;
         scene.add(dust);
+    }
+
+    /* ---------- Bodies of the page's own elements ---------- */
+    // A window in the picture: the real page element behind the canvas shows through it, faded by the fog
+    const windowMat = new THREE.ShaderMaterial({
+        uniforms: { fogC: { value: new THREE.Color(FOG).convertLinearToSRGB() } }, blending: THREE.NoBlending, side: THREE.FrontSide,
+        vertexShader: 'varying float d; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }',
+        fragmentShader: 'uniform vec3 fogC; varying float d; void main(){ float f=smoothstep(16.,56.,d); gl_FragColor=vec4(fogC*f,f); }'
+    });
+    const TOWER = [0xf08a12, 0x7c3aed, 0x0ea5e9];
+    const thick = (w, h, r, depth, bevel) => { // front face at z = 0, body behind it
+        const g = new THREE.ExtrudeGeometry(rect(w - bevel * 2, h - bevel * 2, Math.max(1, Math.min(r, Math.min(w, h) / 2 - bevel - 0.5))), { depth, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 10 });
+        g.translate(0, 0, -depth - bevel); return g;
+    };
+    function build(b) {
+        const g = b.g || (b.g = new THREE.Group()); g.matrixAutoUpdate = false;
+        g.traverse((o) => { if (o.geometry && o !== g) o.geometry.dispose(); }); g.clear();
+        const { w, h, r } = b, u = 1 / b.s.s, add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+        if (w < 2 || h < 2) return;
+        const down = Math.max(0, (b.s.Y - b.y * b.s.s - h / 2 * b.s.s - FLOOR_Y) * u); // from its lower edge to the timeline
+        if (!b.solid) {
+            b.mat = b.mat || chrome(b.el.matches('.bento-card') ? 0x3b1d8f : 0x24124d, { roughness: 0.3, transparent: true });
+            add(thick(w, h, r, 0.34 * u, 0.05 * u), b.mat, 0, 0, -1);
+            return;
+        }
+        add(new THREE.ShapeGeometry(rect(w, h, Math.max(1, Math.min(r, h / 2 - 0.5, w / 2 - 0.5))), 14), windowMat);
+        if (b.kind === 'tower') { // a clip standing on its end, rooted in the timeline
+            b.mat = b.mat || chrome(TOWER[b.n % 3], { metalness: 0.45, roughness: 0.28, emissive: TOWER[b.n % 3], emissiveIntensity: 0.22 });
+            const rim = 0.13 * u, full = h + rim * 2 + down + 0.6 * u;
+            add(thick(w + rim * 2, full, r + rim, 1.5 * u, 0.09 * u), b.mat, 0, -(full - h) / 2 + rim, -1);
+        } else if (b.kind === 'screen' || b.kind === 'wall') {
+            b.mat = b.mat || chrome(0x1b1236, { roughness: 0.25 });
+            const rim = 0.2 * u;
+            add(thick(w + rim * 2, h + rim * 2, r + rim, 0.42 * u, 0.09 * u), b.mat, 0, 0, -1);
+            const line = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rect(w + rim * 1.05, h + rim * 1.05, r + rim * 0.5).getPoints(8).map((p) => new THREE.Vector3(p.x, p.y, 0)), true, 'catmullrom', 0), 220, 0.022 * u, 6, true), glow(b.kind === 'wall' ? 0x38bdf8 : 0xb067ff, 1.9), 0, 0, 0.5);
+            line.renderOrder = 1;
+            // stand
+            const leg = Math.max(down + 0.5 * u, 0.6 * u), lx = w * 0.3;
+            for (const sx of [-1, 1]) {
+                add(new THREE.CylinderGeometry(0.13 * u, 0.13 * u, leg, 18), b.mat, sx * lx, -h / 2 - leg / 2, -0.3 * u);
+                add(new THREE.CylinderGeometry(0.62 * u, 0.72 * u, 0.16 * u, 28), b.mat, sx * lx, -h / 2 - down + 0.55 * u, -0.3 * u);
+            }
+            const back = halo(b.kind === 'wall' ? 0x1e9bff : 0x8b3dff, 1, 0.42); back.scale.set(w * 1.7, h * 2, 1); back.position.z = -1.2 * u; g.add(back);
+        } else add(thick(w + 0.12 * u, h + 0.12 * u, r + 0.06 * u, 0.2 * u, 0.04 * u), b.mat = b.mat || chrome(0x3b1d8f, { roughness: 0.3 }), 0, 0, -1);
+        g.traverse((o) => { o.frustumCulled = false; });
+    }
+    let built = -1; const A4 = new THREE.Matrix4(), B4 = new THREE.Matrix4(), EU = new THREE.Euler(), RAD = Math.PI / 180;
+    function syncBodies() {
+        if (built !== stage.version) {
+            built = stage.version;
+            for (const b of stage.bodies) {
+                const sign = [b.w, b.h, b.r, b.y, b.s.s, b.s.Y].map((n) => n.toFixed(4)).join();
+                if (sign !== b.sign) { b.sign = sign; build(b); scene.add(b.g); }
+            }
+        }
+        const home = document.documentElement.classList.contains('home3d');
+        for (const b of stage.bodies) {
+            const s = b.s, ops = b.u ? b.u.ops : b.ops, a = b.solid ? 1 : b.u ? s.alpha : b.alpha;
+            const vis = b.g.visible = !!(home && s.shown && ops && ops.length && a > 0.03);
+            if (!vis) continue;
+            if (!b.solid && b.mat) b.mat.opacity = a;
+            // same chain of moves as the CSS transform (page y points down, world y up)
+            A4.makeRotationFromEuler(EU.set(s.Pitch, s.Yaw, 0, 'YXZ')).setPosition(s.X, s.Y, s.z).multiply(B4.makeScale(s.s, s.s, s.s)).multiply(B4.makeTranslation(b.x, -b.y, 0));
+            for (const o of ops) A4.multiply(o[0] === 't' ? B4.makeTranslation(o[1], -o[2], o[3]) : B4.makeRotationFromEuler(EU.set(-o[1] * RAD, o[2] * RAD, -o[3] * RAD, 'XYZ')));
+            b.g.matrix.copy(A4); b.g.matrixWorldNeedsUpdate = true;
+        }
     }
 
     /* ---------- Frame: camera and pointer come from stage.js ---------- */
@@ -359,6 +428,7 @@ function start() {
             driftMesh.setMatrixAt(i, M.compose(P, Q.setFromEuler(E), S));
         }
         driftMesh.instanceMatrix.needsUpdate = true;
+        syncBodies();
         renderer.render(scene, camera);
     }
 
