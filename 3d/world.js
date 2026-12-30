@@ -9,9 +9,10 @@ const stage = window.stage3d;
 const canvas = document.getElementById('world3d');
 const mq = (q) => window.matchMedia(q).matches;
 const SMALL = mq('(max-width: 768px)') || mq('(pointer: coarse)');
-// One palette for the whole world: satin black, white light, and a single champagne-gold accent.
-// The only other colors on screen come from the work itself.
-const FOG = 0x08070b, INK = 0x34333b, GOLD = 0xd9ae62;
+// One color family for the whole world, taken from the showreel: near-black violet, lit by a
+// violet accent that drifts a little toward blue and back from stop to stop.
+const FOG = 0x07040f, INK = 0x3f2c5e, ACCENT = 0xa050ff;
+const MOOD = [0xa050ff, 0x9058ff, 0x7474ff, 0x8866ff, 0xa050ff, 0xb24eff, 0x9058ff];
 const FLOOR_Y = -4.1;
 const Z_NEAR = 12, Z_FAR = -(stage.D0 + stage.GAP * (stage.count - 1) + 62);
 
@@ -56,9 +57,9 @@ function start() {
                     vec3 p=normalize(d);
                     float w=fbm(p*2.2+fbm(p*3.)*1.6);
                     float c=smoothstep(.42,.85,w);
-                    vec3 col=mix(vec3(.0045,.004,.006),vec3(.024,.0225,.028),c);
-                    // one soft warm light, far ahead
-                    col+=vec3(.052,.040,.027)*exp(-(p.x*p.x*2.6+pow(p.y-.16,2.)*9.))*step(p.z,0.)*(.35+.65*w);
+                    vec3 col=mix(vec3(.0055,.0028,.014),vec3(.034,.015,.078),c);
+                    // one soft light, far ahead
+                    col+=vec3(.085,.036,.21)*exp(-(p.x*p.x*2.6+pow(p.y-.16,2.)*9.))*step(p.z,0.)*(.35+.65*w);
                     // melt into the fog color at the horizon so the timeline fades into the sky
                     col=mix(fog,col,smoothstep(-.02,.34,p.y));
                     gl_FragColor=vec4(col,1.);
@@ -78,21 +79,22 @@ function start() {
                 new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
             m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
         };
-        panel(0xfff6e8, 9, 6, 1, 0, 7, 2);      // long softbox above
-        panel(0xffe2b0, 4, 1.4, 7, -8, 1, 1);   // two slim strips at the sides
-        panel(0xe8ebf2, 3.2, 1.4, 7, 8, 1, 0);
-        panel(0xf1efec, 0.5, 9, 3, 0, 2, -8);   // faint grey ahead: gives the satin floor its sheen
-        panel(0xf3efe8, 0.55, 7, 4, 0, 1, 9);   // and one behind the visitor, so dark objects keep their shape
+        panel(0xf3efff, 8, 6, 1, 0, 7, 2);      // long softbox above
+        panel(0xcfa8ff, 4.5, 1.4, 7, -8, 1, 1);   // two slim strips at the sides
+        panel(0xb4c2ff, 3.6, 1.4, 7, 8, 1, 0);
+        panel(0xd2b8ff, 0.55, 9, 3, 0, 2, -8);   // faint glow ahead: gives the satin floor its sheen
+        panel(0xd9d0ff, 0.5, 7, 4, 0, 1, 9);    // and one behind the visitor, so dark objects keep their shape
         const pmrem = new THREE.PMREMGenerator(renderer);
         scene.environment = pmrem.fromScene(studio, 0.03).texture;
         pmrem.dispose();
     }
 
-    scene.add(new THREE.HemisphereLight(0xcfc8c0, 0x060508, 0.5));
-    const key = new THREE.DirectionalLight(0xfff1dc, 1.1);
+    const mood = new THREE.Color(MOOD[0]), moodTo = new THREE.Color(), accents = []; // everything lit in the accent color
+    const hemi = new THREE.HemisphereLight(ACCENT, 0x05030c, 0.55); scene.add(hemi);
+    const key = new THREE.DirectionalLight(0xe6deff, 0.95);
     key.position.set(-4, 9, 5);
     scene.add(key);
-    const cursorLight = new THREE.PointLight(0xfff0dc, 26, 16, 1.8);
+    const cursorLight = new THREE.PointLight(0xb9a2ff, 24, 16, 1.8);
     scene.add(cursorLight);
 
     /* ---------- Shapes ---------- */
@@ -114,10 +116,16 @@ function start() {
         g.center();
         return g;
     };
-    const chrome = (color, o = {}) => new THREE.MeshPhysicalMaterial({
+    const follow = (mat, color, power) => { if (color === ACCENT) accents.push([mat.color, power]); return mat; };
+    const chrome = (color, o = {}) => follow(new THREE.MeshPhysicalMaterial({
         color, metalness: 0.85, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.16, ...o
-    });
-    const glow = (color, power = 2.2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power) });
+    }), color, 1);
+    const lit = new Map(); // shared, so rebuilding on resize adds nothing
+    const glow = (color, power = 2.2) => {
+        const k = color + '/' + power;
+        if (!lit.has(k)) lit.set(k, follow(new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power) }), color, power));
+        return lit.get(k);
+    };
 
     const glowTex = (() => {
         const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -134,10 +142,10 @@ function start() {
 
     /* ---------- The timeline: clips on tracks ---------- */
     const ground = new THREE.Group(); scene.add(ground);
-    const LANES = SMALL ? 5 : 9, LANE_W = 2.35;
-    const AUDIO = SMALL ? [3] : [2, 7];
+    const LANES = SMALL ? 3 : 5, LANE_W = 2.5; // a few calm tracks
+    const AUDIO = SMALL ? [2] : [3];
     const laneX = (l) => (l - (LANES - 1) / 2) * LANE_W;
-    const palette = [0x34333a, 0x3d3b43, 0x2c2b31, 0x46434a].map((c) => new THREE.Color(c)), hot = new THREE.Color(0xaaa49c);
+    const palette = [0x4a2a70, 0x55317f, 0x3f2460, 0x5f3a8c].map((c) => new THREE.Color(c)), hot = new THREE.Color(0xa468ff);
     const clips = [];
     for (let l = 0; l < LANES; l++) {
         if (AUDIO.includes(l)) continue;
@@ -145,7 +153,7 @@ function start() {
         while (z > Z_FAR) {
             const len = 4.5 + rnd() * 11; // long, calm clips
             if (rnd() > 0.1) {
-                clips.push({ x: laneX(l), z: z - len / 2, len, h: 0.32 + rnd() * 0.14, lift: 0, heat: 0, color: palette[Math.floor(rnd() * palette.length)] });
+                clips.push({ x: laneX(l), z: z - len / 2, len, h: 0.17 + rnd() * 0.06, lift: 0, heat: 0, color: palette[Math.floor(rnd() * palette.length)] });
             }
             z -= len + 0.16;
         }
@@ -155,6 +163,9 @@ function start() {
         new THREE.MeshStandardMaterial({ metalness: 0.7, roughness: 0.3, envMapIntensity: 0.62 }), clips.length);
     clipMesh.frustumCulled = false;
     ground.add(clipMesh);
+    // dark glossy table the tracks lie on
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(120, Z_NEAR - Z_FAR + 60), new THREE.MeshStandardMaterial({ color: 0x0d0918, metalness: 0.6, roughness: 0.42, envMapIntensity: 0.35 }));
+    table.rotation.x = -Math.PI / 2; table.position.set(0, FLOOR_Y - 0.12, (Z_NEAR + Z_FAR) / 2); ground.add(table);
 
     /* Audio tracks: waveforms that keep playing (animated on the GPU) */
     const wave = { value: 0 }, playZ = { value: 0 };
@@ -169,9 +180,9 @@ function start() {
                 float a = abs(sin(iz*1.7+ix))*.55 + abs(sin(iz*4.3-ix*2.))*.45;
                 vHot = exp(-abs(iz-uP)*.55);
                 a *= .35 + .65*abs(sin(iz*.35)) ;
-                transformed.y *= .06 + a*(.62 + vHot*.75*abs(sin(uT*7.+iz*3.)));`);
+                transformed.y *= .05 + a*(.34 + vHot*.16*sin(uT*1.4+iz*1.3));`);
             s.fragmentShader = 'varying float vHot;\n' + s.fragmentShader.replace('#include <color_fragment>',
-                'diffuseColor.rgb = mix(vec3(.034,.032,.034), vec3(.80,.56,.27), vHot*vHot);');
+                'diffuseColor.rgb = mix(vec3(.035,.026,.075), vec3(.26,.16,.72), vHot*vHot);');
         };
         const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 1, 0.05), mat, per * tracks.length);
         const m = new THREE.Matrix4();
@@ -184,11 +195,11 @@ function start() {
     const playhead = new THREE.Group();
     {
         const w = LANES * LANE_W + 1;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.05), glow(0xffc877, 1.5));
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.05), glow(ACCENT, 1.7));
         const curtain = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.5), new THREE.ShaderMaterial({
             transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
             vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-            fragmentShader: 'varying vec2 u; void main(){ gl_FragColor=vec4(1.,.74,.38, pow(1.-u.y,3.)*.2*smoothstep(0.,.12,u.x)*smoothstep(1.,.88,u.x)); }'
+            fragmentShader: 'varying vec2 u; void main(){ gl_FragColor=vec4(.50,.30,1., pow(1.-u.y,3.)*.2*smoothstep(0.,.12,u.x)*smoothstep(1.,.88,u.x)); }'
         }));
         curtain.position.y = 0.75;
         playhead.add(bar, curtain);
@@ -203,10 +214,10 @@ function start() {
     // Play button
     {
         const g = new THREE.Group();
-        g.add(new THREE.Mesh(extrude(roundedPoly([[-1, -1.25], [1.35, 0], [-1, 1.25]], 0.42), 0.55, 0.16, 8), chrome(GOLD, { metalness: 1, roughness: 0.24 })));
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.1, 20, 110), chrome(GOLD, { metalness: 1, roughness: 0.2 }));
-        const thin = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.012, 8, 120), glow(GOLD, 1));
-        const back = halo(GOLD, 9, 0.1); back.position.z = -2.4; g.add(ring, thin, back);
+        g.add(new THREE.Mesh(extrude(roundedPoly([[-1, -1.25], [1.35, 0], [-1, 1.25]], 0.42), 0.55, 0.16, 8), chrome(ACCENT, { metalness: 1, roughness: 0.24 })));
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.1, 20, 110), chrome(ACCENT, { metalness: 1, roughness: 0.2 }));
+        const thin = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.012, 8, 120), glow(ACCENT, 1));
+        const back = halo(ACCENT, 9, 0.1); back.position.z = -2.4; g.add(ring, thin, back);
         g.userData.tick = (t) => { ring.rotation.y = Math.sin(t * 0.5) * 0.5; thin.rotation.set(t * 0.35, t * 0.5, 0); };
         place(g, -11.6, 4.4, -16, 1, { base: 0.42 });
     }
@@ -218,11 +229,11 @@ function start() {
         barrel.rotation.x = Math.PI / 2;
         const glass = new THREE.Mesh(new THREE.SphereGeometry(1.9, 48, 24, 0, Math.PI * 2, 0, 0.72), chrome(0x15141a, { metalness: 1, roughness: 0.05 }));
         glass.rotation.x = Math.PI / 2; glass.position.z = -1.05;
-        const gold = new THREE.Mesh(new THREE.TorusGeometry(1.57, 0.035, 12, 90), glow(GOLD, 1.4)); gold.position.z = 0.36;
-        const grip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 0.07, 0.62), chrome(0x26252b), 44);
+        const gold = new THREE.Mesh(new THREE.TorusGeometry(1.57, 0.035, 12, 90), glow(ACCENT, 1.4)); gold.position.z = 0.36;
+        const grip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 0.07, 0.62), chrome(0x2c2445), 44);
         const d = new THREE.Object3D();
         for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; d.position.set(Math.cos(a) * 1.54, Math.sin(a) * 1.54, -0.04); d.rotation.z = a; d.updateMatrix(); grip.setMatrixAt(i, d.matrix); }
-        const back = halo(GOLD, 8, 0.08); back.position.z = -2.4; g.add(barrel, glass, gold, grip, back);
+        const back = halo(ACCENT, 8, 0.08); back.position.z = -2.4; g.add(barrel, glass, gold, grip, back);
         g.userData.tick = (t) => { grip.rotation.z = t * 0.25; };
         place(g, 12, 3.6, -16.5, 1.05, { base: -0.5 });
     }
@@ -231,10 +242,10 @@ function start() {
         const g = new THREE.Group();
         const pts = [[-9, -1.6], [-6, -1.5], [-3.4, 2.4], [0, 2.6], [3.2, 2.5], [5.6, -0.8], [9, -0.6]].map(([x, y], i) => new THREE.Vector3(x, y, Math.sin(i * 1.4) * 1.4));
         const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.028, 10), glow(GOLD, 1.1)));
-        const kf = extrude(rect(0.6, 0.6, 0.08), 0.16, 0.06), gold = chrome(GOLD, { metalness: 1 });
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.028, 10), glow(ACCENT, 1.1)));
+        const kf = extrude(rect(0.6, 0.6, 0.08), 0.16, 0.06), gold = chrome(ACCENT, { metalness: 1 });
         const keys = [0, 2, 3, 5, 6].map((i) => { const m = new THREE.Mesh(kf, gold); m.position.copy(pts[i]); m.rotation.z = Math.PI / 4; g.add(m); return m; });
-        const runner = halo(0xffe0a8, 1.2, 0.8); g.add(runner);
+        const runner = halo(0xd8ccff, 1.2, 0.8); g.add(runner);
         g.userData.tick = (t) => { keys.forEach((k, i) => { k.rotation.y = t * 0.9 + i; }); curve.getPointAt(smooth((t * 0.16) % 1), runner.position); };
         place(g, 3, 4.6, -154, 1.15, { sway: 0.15 });
     }
@@ -245,8 +256,8 @@ function start() {
         hole(0, 0, 0.32); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; hole(Math.cos(a) * 1.45, Math.sin(a) * 1.45, 0.62); }
         const g = new THREE.Group(), reel = new THREE.Group(), geo = extrude(face, 0.12, 0.05);
         const a = new THREE.Mesh(geo, chrome(INK)), b = new THREE.Mesh(geo, chrome(INK)); a.position.z = 0.5; b.position.z = -0.5;
-        const film = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.8, 80, 1, true), chrome(GOLD, { metalness: 1, side: THREE.DoubleSide })); film.rotation.x = Math.PI / 2;
-        reel.add(a, b, film); const back = halo(GOLD, 10, 0.1); back.position.z = -2; g.add(reel, back);
+        const film = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.8, 80, 1, true), chrome(ACCENT, { metalness: 1, side: THREE.DoubleSide })); film.rotation.x = Math.PI / 2;
+        reel.add(a, b, film); const back = halo(ACCENT, 10, 0.1); back.position.z = -2; g.add(reel, back);
         g.userData.tick = (t) => { reel.rotation.z = -t * 0.6; };
         place(g, 8.2, 2.6, -171, 1.1, { base: -0.55 });
     }
@@ -254,7 +265,7 @@ function start() {
     const drift = [];
     const driftMesh = new THREE.InstancedMesh(extrude(rect(0.42, 0.42, 0.06), 0.1, 0.04, 3), chrome(0xffffff, { roughness: 0.16 }), SMALL ? 8 : 16);
     {
-        const cols = [GOLD, 0x2a292f, 0x2a292f].map((c) => new THREE.Color(c));
+        const cols = [ACCENT, 0x2e2547, 0x2e2547].map((c) => new THREE.Color(c));
         for (let i = 0; i < driftMesh.count; i++) {
             const side = rnd() > 0.5 ? 1 : -1;
             drift.push({ x: side * (2.5 + rnd() * 10), y: -1 + rnd() * 8, z: -5 - rnd() * 176, s: 0.35 + rnd() * 0.5, p: rnd() * 6, r: 0.3 + rnd() });
@@ -271,7 +282,7 @@ function start() {
         const n = SMALL ? 700 : 1800, pos = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - 0.5) * 44; pos[i * 3 + 1] = FLOOR_Y + rnd() * 17; pos[i * 3 + 2] = 6 - rnd() * 185; }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        const dust = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex, size: 0.09, color: 0xffe3b5, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const dust = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex, size: 0.09, color: 0xcdbcff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
         dust.frustumCulled = false;
         scene.add(dust);
     }
@@ -279,7 +290,7 @@ function start() {
     /* ---------- Bodies of the page's own elements ---------- */
     // A window in the picture: the real page element behind the canvas shows through it, faded by the fog
     const windowMat = new THREE.ShaderMaterial({
-        uniforms: { fogC: { value: new THREE.Color(FOG).convertLinearToSRGB() } }, blending: THREE.NoBlending, side: THREE.FrontSide,
+        uniforms: { fogC: { value: new THREE.Color(FOG) } }, blending: THREE.NoBlending, side: THREE.FrontSide,
         vertexShader: 'varying float d; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }',
         fragmentShader: 'uniform vec3 fogC; varying float d; void main(){ float f=smoothstep(12.,40.,d); gl_FragColor=vec4(fogC*f,f); }'
     });
@@ -296,28 +307,28 @@ function start() {
         const down = Math.max(0, (b.s.Y - b.y * b.s.s - h / 2 * b.s.s - FLOOR_Y) * u); // from its lower edge to the timeline
         if (!b.solid) {
             b.mat = b.mat || chrome(INK, { roughness: 0.3, transparent: true });
-            add(thick(w, h, r, 0.34 * u, 0.05 * u), b.mat, 0, 0, -1);
+            add(thick(w, h, r, 0.08 * u, 0.025 * u), b.mat, 0, 0, -1);
             return;
         }
         add(new THREE.ShapeGeometry(rect(w, h, Math.max(1, Math.min(r, h / 2 - 0.5, w / 2 - 0.5))), 14), windowMat);
         if (b.kind === 'tower') { // a clip standing on its end, rooted in the timeline
-            b.mat = b.mat || chrome(0x3a3840, { roughness: 0.3 });
-            const rim = 0.13 * u, full = h + rim * 2 + down + 0.6 * u;
-            add(thick(w + rim * 2, full, r + rim, 1.5 * u, 0.09 * u), b.mat, 0, -(full - h) / 2 + rim, -1);
+            b.mat = b.mat || chrome(0x4a3170, { roughness: 0.3 });
+            const rim = 0.07 * u, full = h + rim * 2 + down + 0.6 * u;
+            add(thick(w + rim * 2, full, r + rim, 0.34 * u, 0.05 * u), b.mat, 0, -(full - h) / 2 + rim, -1);
         } else if (b.kind === 'screen' || b.kind === 'wall') {
             b.mat = b.mat || chrome(INK, { roughness: 0.25 });
-            const rim = 0.2 * u;
-            add(thick(w + rim * 2, h + rim * 2, r + rim, 0.42 * u, 0.09 * u), b.mat, 0, 0, -1);
-            const line = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rect(w + rim * 1.05, h + rim * 1.05, r + rim * 0.5).getPoints(8).map((p) => new THREE.Vector3(p.x, p.y, 0)), true, 'catmullrom', 0), 220, 0.014 * u, 6, true), glow(GOLD, 1.15), 0, 0, 0.5);
+            const rim = 0.11 * u;
+            add(thick(w + rim * 2, h + rim * 2, r + rim, 0.12 * u, 0.04 * u), b.mat, 0, 0, -1);
+            const line = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rect(w + rim * 1.05, h + rim * 1.05, r + rim * 0.5).getPoints(8).map((p) => new THREE.Vector3(p.x, p.y, 0)), true, 'catmullrom', 0), 220, 0.014 * u, 6, true), glow(ACCENT, 1.15), 0, 0, 0.5);
             line.renderOrder = 1;
             // stand
             const leg = Math.max(down + 0.5 * u, 0.6 * u), lx = w * 0.3;
             for (const sx of [-1, 1]) {
-                add(new THREE.CylinderGeometry(0.13 * u, 0.13 * u, leg, 18), b.mat, sx * lx, -h / 2 - leg / 2, -0.3 * u);
-                add(new THREE.CylinderGeometry(0.62 * u, 0.72 * u, 0.16 * u, 28), b.mat, sx * lx, -h / 2 - down + 0.55 * u, -0.3 * u);
+                add(new THREE.CylinderGeometry(0.055 * u, 0.055 * u, leg, 18), b.mat, sx * lx, -h / 2 - leg / 2, -0.12 * u);
+                add(new THREE.CylinderGeometry(0.42 * u, 0.46 * u, 0.06 * u, 28), b.mat, sx * lx, -h / 2 - down + 0.2 * u, -0.12 * u);
             }
-            const back = halo(GOLD, 1, 0.13); back.scale.set(w * 1.7, h * 2, 1); back.position.z = -1.2 * u; g.add(back);
-        } else add(thick(w + 0.12 * u, h + 0.12 * u, r + 0.06 * u, 0.2 * u, 0.04 * u), b.mat = b.mat || chrome(INK, { roughness: 0.3 }), 0, 0, -1);
+            const back = halo(ACCENT, 1, 0.13); back.scale.set(w * 1.7, h * 2, 1); back.position.z = -1.2 * u; g.add(back);
+        } else add(thick(w + 0.12 * u, h + 0.12 * u, r + 0.06 * u, 0.06 * u, 0.025 * u), b.mat = b.mat || chrome(INK, { roughness: 0.3 }), 0, 0, -1);
         g.traverse((o) => { o.frustumCulled = false; });
     }
     let built = -1; const A4 = new THREE.Matrix4(), B4 = new THREE.Matrix4(), EU = new THREE.Euler(), RAD = Math.PI / 180;
@@ -348,10 +359,42 @@ function start() {
     let quality = BEST, good = 0, t = 0, spread = 1, small = 1, push0 = 1;
     camera.rotation.order = 'YXZ';
 
+    /* Depth of field: the picture is drawn once, then blurred by distance from the focus, like a
+       real lens. The focus follows the stop the visitor is at (stage.focus). */
+    const shot = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: SMALL ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4) });
+    const lens = new THREE.ShaderMaterial({
+        depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+        uniforms: { tC: { value: shot.texture }, tD: { value: shot.depthTexture }, focus: { value: 11 }, blur: { value: 12 }, px: { value: new THREE.Vector2() } },
+        vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
+        fragmentShader: `
+            varying vec2 u; uniform sampler2D tC, tD; uniform float focus, blur; uniform vec2 px;
+            const int N = ${SMALL ? 16 : 36};
+            float dist(vec2 p){ float d=texture2D(tD,p).x; return ${(0.1 * 160).toFixed(1)}/(160.-d*159.9); }
+            float coc(float z){ return clamp(abs(z-focus)/z-.2,0.,.6)*blur; }
+            void main(){
+                float z0=dist(u), c0=coc(z0), R=.6*blur, n=1.;
+                vec4 sum=texture2D(tC,u);
+                float turn=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*.6;
+                for(int i=0;i<N;i++){
+                    float r=sqrt((float(i)+.5)/float(N))*R, a=float(i)*2.39996+turn;
+                    vec2 p=u+vec2(cos(a),sin(a))*r*px;
+                    float z=dist(p), c=coc(z); if(z>z0) c=min(c,c0*1.5);
+                    sum+=mix(sum/n, min(texture2D(tC,p),vec4(6.)), smoothstep(r-1.2,r+1.2,c)); n+=1.;
+                }
+                gl_FragColor=sum/n;
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }`
+    });
+    const WHITE = new THREE.Color(0xffffff), lensScene = new THREE.Scene(), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lens);
+    sheet.frustumCulled = false; lensScene.add(sheet);
+
     function resize() {
         const w = innerWidth, h = innerHeight;
         renderer.setPixelRatio(quality);
         renderer.setSize(w, h, false);
+        const W = Math.floor(w * quality), H = Math.floor(h * quality);
+        shot.setSize(W, H); lens.uniforms.px.value.set(1 / W, 1 / H); lens.uniforms.blur.value = H * 0.024;
         camera.aspect = w / h;
         spread = clamp(camera.aspect / 1.75, 0.34, 1.12);
         small = clamp(0.35 + spread * 0.65, 0.5, 1);
@@ -416,7 +459,12 @@ function start() {
         }
         driftMesh.instanceMatrix.needsUpdate = true;
         syncBodies();
-        renderer.render(scene, camera);
+        mood.lerp(moodTo.set(MOOD[stage.active || 0]), 1 - Math.exp(-dt * 1.6)); // colors drift, never jump
+        for (const [c, power] of accents) c.copy(mood).multiplyScalar(power);
+        hemi.color.copy(mood).lerp(WHITE, 0.55); // mostly white: a fully violet light turns violet things blue
+        lens.uniforms.focus.value = stage.focus || 11;
+        renderer.setRenderTarget(shot); renderer.render(scene, camera);
+        renderer.setRenderTarget(null); renderer.render(lensScene, flat);
     }
 
     stage.onResize = resize;

@@ -110,7 +110,7 @@ body.v3-modal-open #stageNav, body.v3-overlay-open #stageNav { visibility: hidde
 html.three-d #home-section, html.three-d main { animation: none !important; transform: none !important; filter: none !important; opacity: 1 !important; }
 html.three-d .inquiry-banner::before, html.three-d .inquiry-banner::after { pointer-events: none; }
 /* ready to click the moment a stop appears ("transition: all" would delay it) */
-.st :is(a, button, .stat-box, .brand-item) { transition-property: background, border-color, box-shadow, color, filter, transform !important; }
+.st :is(a, button, .stat-box, .brand-item) { transition-property: background, border-color, box-shadow, color, transform !important; }
 /* only the pieces of the current stop take clicks; the invisible sheet they stand on never does */
 .st, .st * { pointer-events: none; }
 .st.st-live .st-unit, .st.st-live .st-unit *, .st.st-live .testimonials-marquee-wrapper, .st.st-live .chat-message, .st.st-live .chat-message * { pointer-events: auto; }
@@ -137,69 +137,77 @@ html.home3d #world3d { z-index: 25; }
 .st .reveal:not(.st-unit), .st.reveal { will-change: transform !important; }
 
 /* =====================================================================
-   PALETTE — 60% satin black, 30% graphite, 10% champagne gold, white text.
+   PALETTE — near-black violet, one violet accent, blue only at the cool end of a gradient
+   (the colors of the showreel), white text.
    Project artwork and brand logos keep their own colors: they are the show.
    ===================================================================== */
 html.three-d {
-    --gold: #e3bd78; --gold-deep: #b98a45; --line: rgba(227, 189, 120, 0.22); --ink: #0d0c10; --ink-2: #16151a; --soft: #b9b4ab;
-    --bg-dark: #08070b; --bg-dark-secondary: #0d0c10; --bg-surface: rgba(18, 17, 21, 0.82); --bg-surface-elevated: rgba(26, 24, 29, 0.92);
-    --text-secondary: #b9b4ab; --text-muted: #918c84;
-    --accent-cyan: #e3bd78; --accent-cyan-light: #efd3a0; --accent-cyan-glow: rgba(227, 189, 120, 0.22);
-    --accent-purple: #b98a45; --accent-purple-light: #e3bd78; --accent-purple-glow: rgba(227, 189, 120, 0.2);
-    --accent-green: #e3bd78; --accent-green-light: #efd3a0; --accent-green-glow: rgba(227, 189, 120, 0.2);
-    --accent-gold: #e3bd78; --accent-gold-light: #efd3a0; --accent-gold-glow: rgba(227, 189, 120, 0.25);
-    --glass-border-hover: rgba(227, 189, 120, 0.4);
-    background: #08070b;
+    --accent3d: #b494ff; --accent3d-deep: #7c3aed; --line: rgba(160, 118, 255, 0.22); --ink: #0c0816; --ink-2: #160f26; --soft: #b8b0cf;
+    --bg-dark: #07040f; --bg-dark-secondary: #0c0816; --bg-surface: rgba(14, 9, 27, 0.82); --bg-surface-elevated: rgba(28, 19, 50, 0.92);
+    --text-secondary: #b8b0cf; --text-muted: #9289ad;
+    --accent-cyan: #b494ff; --accent-cyan-light: #d2c0ff; --accent-cyan-glow: rgba(160, 118, 255, 0.22);
+    --accent-purple: #7c3aed; --accent-purple-light: #b494ff; --accent-purple-glow: rgba(160, 118, 255, 0.2);
+    --accent-green: #b494ff; --accent-green-light: #d2c0ff; --accent-green-glow: rgba(160, 118, 255, 0.2);
+    --accent-gold: #b494ff; --accent-gold-light: #d2c0ff; --accent-gold-glow: rgba(160, 118, 255, 0.25);
+    --glass-border-hover: rgba(160, 118, 255, 0.4);
+    background: #07040f;
 }
-html.three-d footer { background: rgba(10, 9, 13, 0.8) !important; border-color: var(--line) !important; }
+html.three-d footer { background: rgba(14, 9, 27, 0.8) !important; border-color: var(--line) !important; }
 html.three-d .stat-box, html.three-d .contact-card, html.three-d .term-card, html.three-d .about-lead-card, html.three-d .about-highlight-card,
 html.three-d .about-mentor-card, html.three-d .inquiry-banner, html.three-d .hero-subtitle-badge, html.three-d .trusted-header-pill, html.three-d .secondary-btn {
-    background-color: rgba(14, 13, 17, 0.92) !important; background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.045), transparent 60%) !important; border-color: var(--line) !important;
+    background-color: rgba(14, 9, 27, 0.92) !important; background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.045), transparent 60%) !important; border-color: var(--line) !important;
 }
-html.three-d .primary-btn { background: linear-gradient(180deg, #efd3a0, #c99a52) !important; color: #17120a !important; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important; }
+html.three-d .primary-btn { background: linear-gradient(100deg, #8b2cf5, #3f6bf2) !important; color: #fff !important; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important; }
 html.three-d .primary-btn * { color: inherit !important; }
-html.three-d .section-tag { color: var(--gold) !important; }
-.glare3d { background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 246, 230, 0.16), rgba(227, 189, 120, 0.05) 38%, transparent 68%); }
-.stats-strip.st .stat-box, .trusted-container.st .brands-marquee-wrapper { background: linear-gradient(180deg, #151419, #0b0a0e) !important; }
-.showreel-compact-wrapper.st .showreel-compact-badge, .trusted-container.st .trusted-header-pill { background: #121116 !important; border-color: var(--line) !important; }
-.stats-strip.st .stat-box-number { background: linear-gradient(180deg, #fff 20%, #e3bd78) !important; -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; filter: none !important; }
-.stats-strip.st .stat-box-label { color: #d9d4cb !important; }
-.testimonials.st .chat-message.front .chat-bubble { border-color: rgba(227, 189, 120, 0.6) !important; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6) !important; }
+html.three-d .section-tag { color: var(--accent3d) !important; }
+.glare3d { background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(236, 228, 255, 0.16), rgba(160, 118, 255, 0.05) 38%, transparent 68%); }
+.stats-strip.st .stat-box, .trusted-container.st .brands-marquee-wrapper { background: linear-gradient(180deg, #170f2b, #0b0717) !important; }
+.showreel-compact-wrapper.st .showreel-compact-badge, .trusted-container.st .trusted-header-pill { background: #120c21 !important; border-color: var(--line) !important; }
+.stats-strip.st .stat-box-number { background: linear-gradient(180deg, #fff 25%, #b79bff) !important; -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; filter: none !important; }
+.stats-strip.st .stat-box-label { color: #ddd5f2 !important; }
+.testimonials.st .chat-message.front .chat-bubble { border-color: rgba(160, 118, 255, 0.6) !important; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6) !important; }
 .st > footer { border-color: var(--line) !important; }
-#stageNav button { color: #efe9df; } #stageNav button span { text-shadow: 0 1px 8px #000, 0 0 3px #000; }
-#stageNav i { background: rgba(255, 255, 255, 0.22); } #stageNav .past i { background: rgba(227, 189, 120, 0.5); } #stageNav .on i { background: var(--gold); box-shadow: none; }
-#stageHint { text-shadow: 0 1px 8px #000; } #stageHint i::after { background: var(--gold); }
+#stageNav button { color: #efeaff; } #stageNav button span { text-shadow: 0 1px 8px #000, 0 0 3px #000; }
+#stageNav i { background: rgba(255, 255, 255, 0.22); } #stageNav .past i { background: rgba(160, 118, 255, 0.5); } #stageNav .on i { background: var(--accent3d); box-shadow: none; }
+#stageHint { text-shadow: 0 1px 8px #000; } #stageHint i::after { background: var(--accent3d); }
 /* menu */
-html.three-d .floating-pill-nav { background: rgba(13, 12, 16, 0.86) !important; border-color: rgba(255, 255, 255, 0.09) !important; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55) !important; }
-html.three-d .nav-indicator-pill { background: rgba(227, 189, 120, 0.14) !important; border-color: rgba(227, 189, 120, 0.45) !important; box-shadow: none !important; }
+html.three-d .floating-pill-nav { background: rgba(14, 9, 27, 0.86) !important; border-color: rgba(255, 255, 255, 0.09) !important; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55) !important; }
+html.three-d .nav-indicator-pill { background: rgba(160, 118, 255, 0.14) !important; border-color: rgba(160, 118, 255, 0.45) !important; box-shadow: none !important; }
 html.three-d .lang-btn, html.three-d #langToggle { background: rgba(255, 255, 255, 0.05) !important; border-color: rgba(255, 255, 255, 0.14) !important; color: #fff !important; box-shadow: none !important; }
 /* title: white, with one gold word */
 .hero.st .gradient-cyan { background: none !important; -webkit-text-fill-color: #fff !important; color: #fff !important; }
-.hero.st .twinkle-text { background: linear-gradient(180deg, #f6e3bd 10%, #d9ae62 85%) !important; -webkit-background-clip: text !important; background-clip: text !important; text-shadow: none !important; }
+.hero.st .twinkle-text { background: linear-gradient(100deg, #b06bff 5%, #5aa2ff 95%) !important; -webkit-background-clip: text !important; background-clip: text !important; text-shadow: none !important; }
 .hero.st .stars-cluster { display: none !important; }
 .hero.st .hero-title { filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.85)); }
-.hero.st .hero-floating-elements { filter: grayscale(1) contrast(1.05); }
 /* project cards: same design, one frame color */
-html.three-d .bento-card { background: #0e0d11 !important; border: 1px solid rgba(255, 255, 255, 0.13) !important; box-shadow: none !important; }
-html.three-d .bento-card-featured, html.three-d .bento-card:hover { border-color: rgba(227, 189, 120, 0.6) !important; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important; }
-html.three-d .bento-badge { background: rgba(10, 9, 13, 0.78) !important; border: 1px solid rgba(227, 189, 120, 0.4) !important; color: #f0dcb4 !important; box-shadow: none !important; text-shadow: none !important; }
-html.three-d .bento-card .circle-arrow-btn { background: rgba(10, 9, 13, 0.7) !important; border-color: rgba(255, 255, 255, 0.3) !important; box-shadow: none !important; }
-html.three-d .bento-card:hover .circle-arrow-btn { background: #e3bd78 !important; color: #17120a !important; border-color: transparent !important; }
+html.three-d .bento-card { background: #0e0919 !important; border: 1px solid rgba(255, 255, 255, 0.13) !important; box-shadow: none !important; }
+html.three-d .bento-card-featured, html.three-d .bento-card:hover { border-color: rgba(160, 118, 255, 0.6) !important; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important; }
+html.three-d .bento-badge { background: rgba(14, 9, 27, 0.78) !important; border: 1px solid rgba(160, 118, 255, 0.4) !important; color: #e4d9ff !important; box-shadow: none !important; text-shadow: none !important; }
+html.three-d .bento-card .circle-arrow-btn { background: rgba(14, 9, 27, 0.7) !important; border-color: rgba(255, 255, 255, 0.3) !important; box-shadow: none !important; }
+html.three-d .bento-card:hover .circle-arrow-btn { background: #b494ff !important; color: #fff !important; border-color: transparent !important; }
 /* comments */
-html.three-d .chat-bubble { background: linear-gradient(180deg, #17161b, #0e0d11) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; }
+html.three-d .chat-bubble { background: linear-gradient(180deg, #181029, #0e0919) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; }
 html.three-d .author-avatar { box-shadow: none !important; border-width: 1.5px !important; }
-.showreel-compact-badge *[class*="dot"], .trusted-dot { background: var(--gold) !important; box-shadow: none !important; }
+.showreel-compact-badge *[class*="dot"], .trusted-dot { background: var(--accent3d) !important; box-shadow: none !important; }
 /* artwork is a little muted at rest and comes alive under the pointer */
 @media (hover: hover) {
-    html.three-d .bento-card-bg, html.three-d .bento-card-bg-blur { filter: saturate(0.72); transition: filter 0.5s ease, opacity 0.4s ease !important; }
+    html.three-d .bento-card-bg, html.three-d .bento-card-bg-blur { filter: saturate(0.85); transition: filter 0.5s ease, opacity 0.4s ease !important; }
     html.three-d .bento-card:hover .bento-card-bg, html.three-d .bento-card:hover .bento-card-bg-blur { filter: saturate(1.05); }
 }
 /* inside a project page */
 html.three-d .modal-dynamic-waves-canvas { filter: grayscale(1); opacity: 0.35 !important; }
-html.three-d .modal-theme-dynamic-bg, html.three-d .category-modal-dialog { background: radial-gradient(ellipse 120% 80% at 50% 0%, #1d1b20 0%, #121115 45%, #0a090c 100%) !important; }
-html.three-d .category-modal { background: rgba(4, 4, 6, 0.9) !important; }
-/* contact: one filled gold action, one outlined */
-html.three-d .btn-whatsapp { background: linear-gradient(180deg, #efd3a0, #c99a52) !important; color: #17120a !important; box-shadow: none !important; }
-html.three-d .btn-instagram { background: rgba(255, 255, 255, 0.04) !important; border: 1px solid rgba(227, 189, 120, 0.5) !important; color: #f3e3c3 !important; box-shadow: none !important; }
-html.three-d .contact-icon-bubble { background: rgba(255, 255, 255, 0.05) !important; border-color: var(--line) !important; box-shadow: none !important; color: var(--gold) !important; }
-html.three-d .contact-icon-bubble svg { color: var(--gold) !important; filter: none !important; }
+html.three-d .modal-theme-dynamic-bg, html.three-d .category-modal-dialog { background: radial-gradient(ellipse 120% 80% at 50% 0%, #1f1438 0%, #120b22 45%, #090512 100%) !important; }
+html.three-d .category-modal { background: rgba(4, 2, 10, 0.9) !important; }
+/* contact: one filled action, one outlined */
+html.three-d .btn-whatsapp { background: linear-gradient(100deg, #8b2cf5, #3f6bf2) !important; color: #fff !important; box-shadow: none !important; }
+html.three-d .btn-instagram { background: rgba(255, 255, 255, 0.04) !important; border: 1px solid rgba(160, 118, 255, 0.5) !important; color: #e4d9ff !important; box-shadow: none !important; }
+html.three-d .contact-icon-bubble { background: rgba(255, 255, 255, 0.05) !important; border-color: var(--line) !important; box-shadow: none !important; color: var(--accent3d) !important; }
+html.three-d .contact-icon-bubble svg { color: var(--accent3d) !important; filter: none !important; }
+
+/* ---------- Depth of field for page elements (the 3D picture blurs itself in world.js) ---------- */
+@media (hover: hover) {
+    /* pointing at one project brings it into focus and lets the others fall back */
+    .categories.st .bento-card { transition: border-color 0.3s ease, box-shadow 0.3s ease, filter 0.45s ease !important; }
+    .categories.st:has(.bento-card:hover) .bento-card:not(:hover) { filter: blur(2px) brightness(0.62); }
+}
+html.three-d .role-badge-tag { color: #fff !important; }

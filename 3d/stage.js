@@ -32,12 +32,12 @@ finale.append(cta, foot);
 home.append(finale);
 
 const defs = [
-    { el: $('.hero'), ar: 'البداية', en: 'Start', x: 0, yaw: 0, units: [['.hero-title', 70], ['.hero-subtitle-badge', 130], ['.hero-cta-group', 40], ['.hero-floating-elements', 190]] },
-    { el: $('#showreel-section'), ar: 'الشوريل', en: 'Showreel', x: -5, yaw: 0.34, units: [['.showreel-compact-badge', 0], ['.video-container', 0]], solid: 'door', size: 0.76 },
-    { el: numbers, ar: 'الأرقام', en: 'Numbers', x: 5, yaw: -0.34, units: [['.stat-box', 0]], solid: 'sink', size: 0.76 },
-    { el: brands, ar: 'الشركات', en: 'Brands', x: -5, yaw: 0.34, units: [['.trusted-header-pill', 0], ['.brands-marquee-wrapper', 0]], solid: 'door', size: 0.8 },
+    { el: $('.hero'), ar: 'البداية', en: 'Start', x: 0, yaw: 0, units: [['.hero-title', 30], ['.hero-subtitle-badge', 50], ['.hero-cta-group', 20], ['.hero-floating-elements', 80]] },
+    { el: $('#showreel-section'), ar: 'الشوريل', en: 'Showreel', x: -2.4, yaw: 0.26, units: [['.showreel-compact-badge', 0], ['.video-container', 0]], solid: 'door', size: 0.86 },
+    { el: numbers, ar: 'الأرقام', en: 'Numbers', x: 2.4, yaw: -0.26, units: [['.stat-box', 0]], solid: 'sink', size: 0.76 },
+    { el: brands, ar: 'الشركات', en: 'Brands', x: -2.4, yaw: 0.26, units: [['.trusted-header-pill', 0], ['.brands-marquee-wrapper', 0]], solid: 'door', size: 0.8 },
     { el: $('#work-section'), ar: 'المشاريع', en: 'Projects', x: 0, yaw: 0, units: [['.section-header', 50], ['.bento-card', 20]], curve: true, size: 0.9 },
-    { el: $('.testimonials'), ar: 'الآراء', en: 'Reviews', x: -5, yaw: 0.34, units: [['.section-header', 40]] },
+    { el: $('.testimonials'), ar: 'الآراء', en: 'Reviews', x: -2.4, yaw: 0.26, units: [['.section-header', 20]] },
     { el: finale, ar: 'تواصل', en: 'Contact', x: 0, yaw: 0, units: [['.inquiry-banner', 60], ['footer', 20]] }
 ];
 
@@ -129,7 +129,7 @@ function measure() {
         s.X = s.x * k; s.Yaw = s.yaw * (portrait ? 0.6 : 1);
         // solid things stand upright on the timeline and are seen a little from the side and from above
         s.Pitch = s.solid ? 0 : tilt0;
-        const camYaw = s.solid ? s.Yaw * 0.42 : s.Yaw, camPitch = s.solid ? (portrait ? -0.2 : -0.1) : tilt0;
+        const camYaw = s.solid ? s.Yaw * 0.55 : s.Yaw, camPitch = s.solid ? (portrait ? -0.2 : -0.1) : tilt0;
         // the menu covers the top of the screen: sit a little lower than center
         s.Y = BASE_Y - 26 * px + s.pan / 2;
         s.first = poses.length;
@@ -288,7 +288,7 @@ function update(dt) {
     const wide = (portrait ? 68 : 55) + clamp(Math.abs(cam.speed) * 0.28, 0, 13) * calm;
     cam.fov = lerp(cam.fov, wide, 0.2);
 
-    if (homeNow) place(dt);
+    if (homeNow) place(dt); else { stage.focus = 5; stage.active = 0; } // other pages: a soft backdrop
 }
 
 function place(dt) {
@@ -303,6 +303,8 @@ function place(dt) {
         const depth = -tz, dist = su < s.first ? s.first - su : su > s.last ? su - s.last : 0;
         const alpha = s.solid ? 1 : (dive.t > 0.02 && s.i === WORK ? 1 : clamp((depth - 2.2) / 4.5)) * (1 - clamp((depth - 14) / 15));
         const show = s.solid ? depth > 1.2 && depth < 58 && dist < 2 : alpha > 0.01 && dist < 1;
+        s.depth = depth;
+        const soft = s.solid ? Math.round(clamp((dist - 0.15) / 0.6) * 12) / 2 : 0; // px out of focus, 0 when standing at it
         const near = dist < 0.6; if (near !== s.near) { s.near = near; if (!near) quiet(s.el); }
         if (show !== s.shown) { s.shown = show; s.el.classList.toggle('st-on', show); }
         if (!show) { if (s.live) { s.live = false; s.el.classList.remove('st-live'); } continue; }
@@ -329,8 +331,8 @@ function place(dt) {
                 x = door * side * s.w * 1.25; y = (rise + sink) * (s.h + 420); z = u.lift * 26 + door * 160;
                 ax = u.rx * 0.5; ay = u.ry * 0.5 + door * side * -62;
             } else {
-                x = u.dx * e * (out ? 620 : 340); y = u.dy * e * (out ? 380 : 220); z = u.z * (portrait ? 0.2 : 1) + cx * cx * 50 + u.lift * 46 + e * u.far * (out ? 260 : -620);
-                ax = u.rx - u.dy * e * 45; ay = u.ry - cx * 13 * (1 - u.lift) + u.dx * e * 60; az = u.spin * e * 26;
+                x = u.dx * e * (out ? 620 : 340); y = u.dy * e * (out ? 380 : 220); z = u.z * (portrait ? 0.2 : 1) + cx * cx * 22 + u.lift * 46 + e * u.far * (out ? 260 : -620);
+                ax = u.rx - u.dy * e * 45; ay = u.ry - cx * 6 * (1 - u.lift) + u.dx * e * 60; az = u.spin * e * 26;
             }
             u.ops = [['t', x, y, z], ['r', ax, ay, az]];
             const v = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${ax.toFixed(2)}deg) rotateY(${ay.toFixed(2)}deg) rotateZ(${az.toFixed(2)}deg)`;
@@ -339,11 +341,17 @@ function place(dt) {
                 u.layers.forEach((l) => set(l, 'transform', l.classList.contains('bento-card-bg') ? `translate3d(${(-u.ry * 0.9).toFixed(1)}px,${(u.rx * 0.9).toFixed(1)}px,0) scale(${(1 + u.lift * 0.07).toFixed(3)})` : `translate3d(${(u.ry * 0.75).toFixed(1)}px,${(-u.rx * 0.75).toFixed(1)}px,0)`));
             }
             set(u.el, 'opacity', alpha.toFixed(3));
+            if (soft !== u.soft) { u.soft = soft; u.el.style.filter = soft ? `blur(${soft}px)` : ''; }
             if (u.glare) u.glare.style.opacity = u.lift.toFixed(2);
         }
         s.alpha = alpha;
         if (s.i === REVIEWS) turnRing(dt, alpha, e);
     }
+
+    // the lens pulls focus from one stop to the next
+    stage.active = active;
+    const want = clamp(stops[active].depth, 2.5, 40);
+    stage.focus = stage.focus ? lerp(stage.focus, want, 1 - Math.exp(-dt * 7)) : want;
 
     if (active !== sectionShown) {
         sectionShown = active;
@@ -371,6 +379,8 @@ function turnRing(dt, alpha, e) {
         b.alpha = o;
         b.ops = [['t', 0, 0, -ring.R], ['r', -5 + cam.my * 4, ring.a + e * 140, 0], ['r', 0, a, 0], ['t', 0, 0, ring.R * (1 + e * 1.2)], ['r', 0, -turned * 0.62, 0]];
         el.classList.toggle('front', facing > 0.9);
+        const soft = Math.round(clamp((0.94 - facing) / 0.6) * 6) / 2; // side comments fall out of focus
+        if (soft !== b.soft) { b.soft = soft; el.firstElementChild.style.filter = soft ? `blur(${soft}px)` : ''; }
     });
 }
 
