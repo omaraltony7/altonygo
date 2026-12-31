@@ -80,7 +80,7 @@ html.home3d #stageNav { display: flex; }
 #stageNav i { width: 7px; height: 22px; border-radius: 3px; background: rgba(168, 85, 247, 0.45); transition: background 0.3s, height 0.3s, box-shadow 0.3s; }
 #stageNav .past i { background: #7c3aed; }
 #stageNav .on i { height: 32px; background: #ffa51f; box-shadow: 0 0 14px rgba(255, 165, 31, 0.8); }
-#stageHint { position: fixed; left: 50%; bottom: max(14px, 9.5vh); transform: translateX(-50%); z-index: 900; display: none; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 0.85rem; pointer-events: none; transition: opacity 0.4s; text-shadow: 0 1px 10px #05010f, 0 0 4px #05010f; }
+#stageHint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 900; display: none; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 0.85rem; pointer-events: none; transition: opacity 0.4s; text-shadow: 0 1px 10px #05010f, 0 0 4px #05010f; }
 html.home3d #stageHint { display: flex; }
 #stageHint.gone { opacity: 0; }
 #stageHint i { width: 20px; height: 32px; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 11px; position: relative; }

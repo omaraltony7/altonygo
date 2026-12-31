@@ -1,6 +1,6 @@
 /* =====================================================================
    3D EXPERIMENT — the page is a flight over a video-editing timeline.
-   Scrolling moves the camera (and the playhead) along the timeline; the
+   Scrolling moves the camera along the timeline; the
    mouse steers the camera, lights the scene and lifts the clips under it.
    ===================================================================== */
 import * as THREE from './three.module.min.js';
@@ -189,32 +189,6 @@ function start() {
         tracks.forEach((t, k) => { for (let i = 0; i < per; i++) bars.setMatrixAt(k * per + i, m.makeTranslation(laneX(t), FLOOR_Y + 0.1, Z_NEAR - i * step)); });
         bars.frustumCulled = false;
         ground.add(bars);
-    }
-
-    /* The playhead travels with you */
-    const playhead = new THREE.Group();
-    let bar, head, w0 = 1, headX = 1;
-    {
-        // like an editor's playhead: a handle at one end and a fine line of light that always
-        // lies level in the picture, whatever way the camera looks
-        const w = LANES * LANE_W + 1.5;
-        bar = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.034), new THREE.ShaderMaterial({
-            transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color(ACCENT) } },
-            vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-            fragmentShader: 'varying vec2 u; uniform vec3 c; void main(){ gl_FragColor=vec4(mix(c,vec3(1.),.45)*1.5, smoothstep(1.,.45,u.x)); }'
-        }));
-        accents.push([bar.material.uniforms.c.value, 1]);
-        head = new THREE.Mesh(extrude(roundedPoly([[-0.3, -0.2], [0.1, -0.2], [0.34, 0], [0.1, 0.2], [-0.3, 0.2]], 0.05), 0.07, 0.03, 4), chrome(ACCENT, { metalness: 0.3, roughness: 0.25, emissive: 0x7a38ff, emissiveIntensity: 0.7 }));
-        w0 = w; headX = w / 2 + 0.3;
-        const curtain = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.5), new THREE.ShaderMaterial({
-            transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-            vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-            fragmentShader: 'varying vec2 u; void main(){ gl_FragColor=vec4(.50,.30,1., pow(1.-u.y,3.)*.09*smoothstep(0.,.12,u.x)*smoothstep(1.,.5,u.x)); }'
-        }));
-        curtain.position.y = 0.75;
-        playhead.add(bar, head, curtain);
-        playhead.position.y = FLOOR_Y + 0.45;
-        ground.add(playhead);
     }
 
     /* ---------- Objects along the way ---------- */
@@ -440,21 +414,18 @@ function start() {
         if (cam.pointer && !stage.still && ray.ray.intersectPlane(plane, V) && V.distanceTo(camera.position) < 42) hit.copy(V); else hit.set(0, FLOOR_Y, 999);
         ray.ray.at(7.5, cursorLight.position);
 
-        // clips: rise under the pointer, light up as the playhead crosses them
+        // clips: rise and light up under the pointer
         const pz = z - 10.4;
-        playZ.value = pz; wave.value = t; playhead.rotation.y = cam.yaw; playhead.position.x = cam.x - Math.sin(cam.yaw) * 10.4; playhead.position.z = z - Math.cos(cam.yaw) * 10.4;
-        playhead.visible = !stage.still;
-        const half = 10.4 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; // the handle never leaves the picture
-        head.position.x = Math.max(-headX, -half * 0.88); bar.scale.x = (headX - 0.3) / (w0 / 2); bar.position.x = head.position.x + 0.3 + bar.scale.x * w0 / 2;
+        playZ.value = pz; wave.value = t;
         for (let i = 0; i < clips.length; i++) {
             const c = clips[i];
             if (c.done && (c.z > z + 14 || c.z < z - 70)) continue;
             c.done = true;
             const dx = c.x - hit.x, dz = Math.max(0, Math.abs(c.z - hit.z) - c.len / 2);
-            const near = Math.exp(-(dx * dx + dz * dz) * 0.13), on = Math.abs(c.z - pz) < c.len / 2 ? 1 : 0;
-            c.lift = lerp(c.lift, near * 1.5 + on * 0.22, 1 - Math.exp(-dt * 7));
-            const live = stage.still ? Math.max(0, Math.sin(t * 0.55 + i * 2.4)) ** 6 : on; // inner pages: clips glow one after another
-            c.heat = lerp(c.heat, Math.max(live, near * 0.7), 1 - Math.exp(-dt * (on ? 14 : 2.6)));
+            const near = Math.exp(-(dx * dx + dz * dz) * 0.13);
+            c.lift = lerp(c.lift, near * 1.5, 1 - Math.exp(-dt * 7));
+            const live = stage.still ? Math.max(0, Math.sin(t * 0.55 + i * 2.4)) ** 6 : 0; // inner pages: clips glow one after another
+            c.heat = lerp(c.heat, Math.max(live, near * 0.7), 1 - Math.exp(-dt * 2.6));
             P.set(c.x, FLOOR_Y + c.lift, c.z); S.set(LANE_W - 0.2, c.h * 2, c.len);
             clipMesh.setMatrixAt(i, M.compose(P, NOROT, S));
             clipMesh.setColorAt(i, C.copy(c.color).lerp(hot, Math.min(1, c.heat * 0.3)));
