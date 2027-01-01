@@ -27,7 +27,7 @@ const stage = window.stage3d = { cam, onFrame: null, onResize: null, D0, GAP, co
 // The portrait stands in the opening scene, pointing at the headline
 const me = document.createElement('div');
 me.className = 'hero-me';
-me.innerHTML = '<span><img src="images and videos/altony-cutout.webp" alt="Omar Altony" width="660" height="1140" fetchpriority="high" decoding="async"></span>';
+me.innerHTML = '<span><img src="images and videos/altony-cutout.webp?v=2" alt="Omar Altony" width="990" height="1335" fetchpriority="high" decoding="async"></span>';
 $('.hero').prepend(me);
 // title, subtitle and buttons share one axis (and one depth, so perspective cannot pull them apart)
 const words = document.createElement('div');
@@ -35,7 +35,11 @@ words.className = 'hero-words';
 words.append($('.hero-title'), $('.hero-subtitle-badge'), $('.hero-cta-group'));
 me.after(words);
 $('.hero-floating-elements').remove(); // the app icons are real 3D objects now (world.js)
-const numbers = $('#stats-counter-strip'), brands = $('.trusted-container');
+// numbers and the companies behind them share one stop, after the projects
+const proof = document.createElement('div');
+proof.className = 'proof';
+$('#work-section').after(proof);
+proof.append($('#stats-counter-strip'), $('.trusted-container'));
 
 const finale = document.createElement('div');          // closing stop: call to action + footer
 const cta = $('.inquiry-banner').cloneNode(true), foot = $('body > footer').cloneNode(true);
@@ -45,14 +49,13 @@ home.append(finale);
 const defs = [
     { el: $('.hero'), ar: 'البداية', en: 'Start', x: 0, yaw: 0, units: [['.hero-me', 60], ['.hero-title', 30], ['.hero-subtitle-badge', 30], ['.hero-cta-group', 30]] },
     { el: $('#showreel-section'), ar: 'الشوريل', en: 'Showreel', x: -2.4, yaw: 0.26, units: [['.showreel-compact-badge', 0], ['.video-container', 0]], solid: 'door', size: 0.86 },
-    { el: numbers, ar: 'الأرقام', en: 'Numbers', x: 2.4, yaw: -0.26, units: [['.stat-box', 40]], float: 9, size: 0.86 },
-    { el: brands, ar: 'الشركات', en: 'Brands', x: -2.4, yaw: 0.26, units: [['.trusted-header-pill', 20], ['.brands-marquee-wrapper', 40]] },
     { el: $('#work-section'), ar: 'المشاريع', en: 'Projects', x: 0, yaw: 0, units: [['.section-header', 50], ['.bento-card', 20]], curve: true, size: 0.9 },
+    { el: proof, ar: 'الأرقام والشركات', en: 'Numbers', x: 2.4, yaw: -0.26, units: [['.stat-box', 40], ['.trusted-header-pill', 20], ['.brands-marquee-wrapper', 30]], float: 7 },
     { el: $('.testimonials'), ar: 'الآراء', en: 'Reviews', x: -2.4, yaw: 0.26, units: [['.section-header', 20]] },
     { el: finale, ar: 'تواصل', en: 'Contact', x: 0, yaw: 0, units: [['.inquiry-banner', 60], ['footer', 20]] }
 ];
 
-const WORK = defs.findIndex((d) => d.curve), REVIEWS = WORK + 1;
+const WORK = defs.findIndex((d) => d.curve), REVIEWS = defs.findIndex((d) => d.en === 'Reviews');
 stage.count = defs.length;
 /* Physical bodies: world.js builds a thick 3D object for each of these and keeps it glued to the
    page element. In "solid" stops the element is seen through a window cut in the 3D picture, so
@@ -121,7 +124,7 @@ const poses = []; // camera pose of every stop (tall sections have several)
 const isHome = () => home.classList.contains('active');
 
 function measure() {
-    vw = root.clientWidth; vh = innerHeight; portrait = vw < vh;
+    vw = Math.max(root.clientWidth, 200); vh = Math.max(innerHeight, 200); portrait = vw < vh; // a page loaded while hidden can report a size of 0
     cam.fov = portrait ? 68 : 55;
     k = clamp((vw / vh) / 1.6, 0.25, 1);
     tilt0 = portrait ? -0.2 : -0.035;
@@ -317,7 +320,7 @@ function place(dt) {
         const tx = Rc[0] * dx + Rc[3] * dy + Rc[6] * dz, ty = Rc[1] * dx + Rc[4] * dy + Rc[7] * dz, tz = Rc[2] * dx + Rc[5] * dy + Rc[8] * dz;
         const depth = -tz, dist = su < s.first ? s.first - su : su > s.last ? su - s.last : 0;
         const alpha = s.solid ? 1 : (dive.t > 0.02 && s.i === WORK ? 1 : clamp((depth - 2.2) / 4.5)) * (1 - clamp((depth - 14) / 15));
-        const show = s.solid ? depth > 1.2 && depth < 58 && dist < 2 : alpha > 0.01 && dist < 1;
+        const show = s.solid ? depth > 1.2 && dist < 0.95 : alpha > 0.01 && dist < 1;
         s.depth = depth;
         const soft = s.solid ? Math.round(clamp((dist - 0.15) / 0.6) * 12) / 2 : 0; // px out of focus, 0 when standing at it
         const near = dist < 0.6; if (near !== s.near) { s.near = near; if (!near) quiet(s.el); }

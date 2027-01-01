@@ -218,9 +218,9 @@ function start() {
             g.add(new THREE.Mesh(body, chrome(edge, { metalness: 0.5, roughness: 0.28 })), front);
             place(g, x, y, z, 1, { base, sway: 0.3, tall });
         };
-        app(adobe('Ae'), 0x2a2a9c, -9.6, 4.1, -13, 0.4, [-2.75, 5.2]);
-        app(adobe('Pr'), 0x2a2a9c, 9.7, 4.7, -13, -0.4, [2.75, 5.4]);
-        app(resolve, 0x33414f, -2.7, -1.7, -13, -0.3, [2.85, 2.2]);
+        app(adobe('Ae'), 0x2a2a9c, 0, 0, -13, 0.4, { wide: [-0.81, 0.58], phone: [-0.72, 0.62] });
+        app(adobe('Pr'), 0x2a2a9c, 0, 0, -13, -0.4, { wide: [0.82, 0.62], phone: [0.72, 0.66] });
+        app(resolve, 0x33414f, 0, 0, -13, -0.35, { wide: [-0.07, 0.52], phone: [0.74, 0.34] });
     }
     // Closing scene: a graph editor. Keyframes on a curve, each with its bezier handles
     {
@@ -245,7 +245,7 @@ function start() {
         });
         const runner = halo(0xe6dcff, 0.9, 0.9); g.add(runner);
         g.userData.tick = (t) => { keys.forEach((k, i) => { k.rotation.y = Math.sin(t * 0.7 + i * 1.3) * 0.7; }); path.getPointAt(smooth((t * 0.12) % 1), runner.position); };
-        place(g, 0, 2.1, -(stage.D0 + stage.GAP * 6 + 3), 1, { sway: 0.08 });
+        place(g, 0, 2.1, -(stage.D0 + stage.GAP * (stage.count - 1) + 3), 1, { sway: 0.08 });
     }
     // Loose keyframes drifting everywhere
     const drift = [];
@@ -254,7 +254,7 @@ function start() {
         const cols = [ACCENT, 0x2e2547, 0x2e2547].map((c) => new THREE.Color(c));
         for (let i = 0; i < driftMesh.count; i++) {
             const side = rnd() > 0.5 ? 1 : -1;
-            drift.push({ x: side * (2.5 + rnd() * 10), y: -1 + rnd() * 8, z: -5 - rnd() * (stage.GAP * 6 + 20), s: 0.35 + rnd() * 0.5, p: rnd() * 6, r: 0.3 + rnd() });
+            drift.push({ x: side * (2.5 + rnd() * 10), y: -1 + rnd() * 8, z: -24 - rnd() * (stage.GAP * (stage.count - 1) + 20), s: 0.35 + rnd() * 0.5, p: rnd() * 6, r: 0.3 + rnd() });
             // nothing floats between the visitor and something they are reading
             const d = drift[i], n = Math.round((-d.z - stage.D0) / stage.GAP), front = d.z + stage.D0 + n * stage.GAP;
             if (n > 0 && front > -3 && Math.abs(d.x) < 11) d.x += side * 9;
@@ -435,8 +435,14 @@ function start() {
         // objects: float, face the pointer, and get pushed away when it is over them
         for (const it of items) {
             const vis = it.z < z + 4 && it.z > z - 64; it.o.visible = vis; if (!vis) continue;
-            const tall = it.tall && camera.aspect < 1; // portrait screens have their own places for the app icons
-            const x = tall ? it.tall[0] : it.x * spread, y = (tall ? it.tall[1] : it.y + push0) + Math.sin(t * 0.7 + it.phase) * 0.18;
+            // the app icons sit at fixed spots of the opening picture (-1..1), clear of the face and the words on any screen
+            let x = it.x * spread, y0 = it.y + push0, size = small;
+            if (it.tall) {
+                const phone = innerWidth <= 768, [u, v] = phone ? it.tall.phone : it.tall.wide, tall = camera.aspect < 1, half = 13 * Math.tan((tall ? 68 : 55) * Math.PI / 360);
+                size = phone ? 0.62 : clamp(half * camera.aspect / 13.5, 0.5, 0.86);
+                x = u * half * camera.aspect; y0 = 1.1 + 13 * Math.tan(tall ? -0.2 : -0.035) + v * half;
+            }
+            const y = y0 + Math.sin(t * 0.7 + it.phase) * 0.18;
             V.set(x, y, it.z).project(camera);
             const px = V.x - m.x, py = V.y - m.y, d = Math.hypot(px * camera.aspect, py);
             const push = cam.pointer && !stage.still ? Math.exp(-d * d * 3.5) : 0;
@@ -445,7 +451,7 @@ function start() {
             it.rx = lerp(it.rx, Math.cos(t * 0.45 + it.phase) * it.sway * 0.25 + py * 0.45, 0.06);
             it.o.position.set(x + it.vx, y + it.vy, it.z);
             it.o.rotation.set(it.rx, it.ry, 0);
-            it.o.scale.setScalar(it.s * small * (1 + push * 0.07));
+            it.o.scale.setScalar(it.s * size * (1 + push * 0.07));
             if (it.o.userData.tick) it.o.userData.tick(t);
         }
         for (let i = 0; i < drift.length; i++) {
